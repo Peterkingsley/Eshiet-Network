@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: eshiet
+      POSTGRES_DB: eshiet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run npm run setup}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eshiet"]
+      interval: 2s
+      retries: 30
+      timeout: 3s
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+volumes:
+  data:
