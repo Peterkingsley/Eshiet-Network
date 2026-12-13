@@ -1,0 +1,38 @@
+# Eshiet Network • Product decisions
+
+Source of truth is the approved Eshiet Network specification v1.3 and the engineering handoff. Sandbox proposals require owner review before launch.
+
+## Approved launch rules
+
+| Plan | Total | Stored kobo | Time from verified settlement | Single-use coupons | Aggregate maximum |
+|---|---:|---:|---:|---:|---:|
+| Daily | ₦700 | 70000 | 24 hours | 1 | 9 Mbps |
+| Weekly | ₦3,500 | 350000 | 168 hours | 2 | 9 Mbps |
+| Monthly | ₦10,000 | 1000000 | 720 hours | 2 | 9 Mbps |
+
+All plans have unlimited data. Throughput depends on capacity. One subscription shares a ceiling across all its devices and participating sites. Future price, speed, duration and coupon changes apply to new purchases. Capture the exact terms at checkout. Start the clock at verified payment even if the purchaser never claims a coupon. Renew only after expiry.
+
+- Require name, phone, email and password, acceptance of terms and privacy notice, and email verification. Marketing is a separate, optional, revocable choice.
+- Support direct Kora checkout and a prepaid NGN wallet funded through Kora. Only Eshiet purchases may consume funds. Exclude withdrawals, financial services and transfers. No standard voluntary refunds. Preserve escalation and statutory protections.
+- Reveal full codes only in the purchaser's dashboard. Send no codes in email. A signed-in recipient can claim a gift from their own account on the intended device. Keep the device binding permanent. No self-service replacement.
+- Allow permissioned staff to preview and confirm time extensions and free access with audit history and deduplication. Keep customer support separate from financial authority.
+- Target Render and Resend. Keep marketplace, delivery and advertising outside the MVP. Only show a coming-soon destination.
+
+## Proposed sandbox behavior
+
+| Question | Reversible assumption | Impact |
+|---|---|---|
+| What counts as renewal? | One live purchased subscription per purchaser. A gift claim does not change the purchaser or extend time. | Recheck under lock at settlement. Flag overlapping paid orders for review. |
+| What requires verification? | Allow profile and verification access before verification. Gate purchases, wallet funding and claims. | The local mail simulator must never expose reset links outside isolated development. |
+| How does a dispute affect access? | Suspend disputed access for review. Record reversals separately. Freeze disputed wallet funds when a reversal would overdraw. | Preserve financial history and flag exceptions. |
+| How should the simulator share bandwidth? | Allocate spare capacity to busy devices and divide equally when both saturate the link. | Illustrative until measured on hardware. |
+| How should staff grant free time? | Preview eligible active subscriptions and extend expiry, including unused coupons. Require explicit cohort and duration. | New entitlements for expired accounts or future signups await separate rules. |
+| How should branding work? | Use a text name and provisional navy, white, blue and yellow tokens from the Foundation reference. | No production logo, trademark substitution or third-party screenshot assets. |
+
+## Decisions to obtain
+
+1. **Brand and operations.** Supply the official parent artwork, approved colors, domain, sending identity, support contact and coverage locations before publication.
+2. **Finance.** Approve Kora methods, top-up minimum and maximum, fees and payer, dual-approval threshold, dormant balances, failed payments, chargebacks and erroneous funding. Keep live stored value disabled until Nigerian regulatory and provider review.
+3. **Customer rights.** Confirm legal copy, statutory remedies, email notices, marketing language, retention and deletion procedure. Define lost-phone and randomized-address escalation without automatic reallocation.
+4. **Promotions.** Confirm eligible populations, dates, renewal interaction, conflict handling and rollback authority. Review the proposed treatment of gifts and overlapping payments.
+5. **Network.** Confirm congestion admission rules, fairness, site ceilings and cross-gateway enforcement with a measured pilot. Do not promise continuous roaming or a minimum speed.
