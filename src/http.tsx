@@ -39,6 +39,7 @@ export function server() {
     bodyLimit: 16384,
   });
   app.register(helmet, {
+    hsts: config.APP_MODE !== "local",
     referrerPolicy: { policy: "same-origin" },
     contentSecurityPolicy: { directives: { "style-src": ["'self'"], "form-action": ["'self'"] } },
   });
