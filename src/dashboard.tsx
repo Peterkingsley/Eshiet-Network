@@ -2,7 +2,7 @@ import { Wifi, Ticket, Wallet, ArrowUpRight } from "lucide-react";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
-import { money } from "./core.js";
+import { money, plans } from "./core.js";
 import { page, type App } from "./http.js";
 import { date, Shell } from "./ui.js";
 export function dashboardRoutes(app: App) {
@@ -11,11 +11,12 @@ export function dashboardRoutes(app: App) {
   app.get("/dashboard", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
-    const [wallet, subs, coupons, bound] = await Promise.all([
+    const [wallet, subs, coupons, bound, offers] = await Promise.all([
       walletFor(u.id),
       subscriptions(u.id),
       purchased(u.id),
       devices(u.id),
+      plans(),
     ]);
     const active = subs.find((s) => s.state === "active");
     return page(
@@ -64,7 +65,22 @@ export function dashboardRoutes(app: App) {
           <a href="#devices" className="button outline">
             My devices
           </a>
+          <a href="/support" className="button outline">
+            Get support
+          </a>
         </div>
+        <section id="get-started" className="onboarding">
+          <div>
+            <p className="eyebrow">GET STARTED</p>
+            <h2>Your connection, in three steps.</h2>
+            <p>Choose a plan, pay securely, then claim your access on the device you want to connect.</p>
+          </div>
+          <ol>
+            <li><b>1</b><span><strong>Choose a plan</strong><small>Daily, weekly or monthly access.</small></span><a href="/buy">View plans →</a></li>
+            <li><b>2</b><span><strong>Fund your wallet</strong><small>Use Kora sandbox or your wallet balance.</small></span><a href="/wallet">Open wallet →</a></li>
+            <li><b>3</b><span><strong>Claim your coupon</strong><small>Bind access to your current device.</small></span><a href="/portal">Claim access →</a></li>
+          </ol>
+        </section>
         <section id="coupons">
           <h2>My coupons</h2>
           <p>
@@ -122,9 +138,23 @@ export function dashboardRoutes(app: App) {
             </article>
           ))}
         </section>
+        <section id="available-plans">
+          <h2>Available plans</h2>
+          <div className="plan-mini-grid">
+            {offers.map((plan) => (
+              <article key={plan.id}>
+                <span className="plan-kicker">{plan.days === 1 ? "24 HOURS" : `${plan.days} DAYS`}</span>
+                <h3>{plan.name}</h3>
+                <strong>{money(plan.price)}</strong>
+                <small>{plan.mbps} Mbps shared · {plan.coupons} coupon{plan.coupons === 1 ? "" : "s"}</small>
+                <a className="button compact" href={`/buy?plan=${plan.id}`}>Choose plan →</a>
+              </article>
+            ))}
+          </div>
+        </section>
         <section id="market">
           <h2>Marketplace</h2>
-          <p>Local services are coming soon.</p>
+          <article className="support-card"><b>Need help getting connected?</b><p>Our support team can help with payments, coupons, devices and access.</p><a href="/support">Open support centre →</a></article>
         </section>
       </Shell>,
       "Dashboard",
