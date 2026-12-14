@@ -122,7 +122,7 @@ export function adminRoutes(app: App) {
       res,
       <Shell title="Staff tools">
         <div className="admin-heading">
-          <div><p className="eyebrow">ESHiet NETWORK CONTROL CENTRE</p><p>Monitor customers, subscriptions, payments and gateway health from one place.</p></div>
+          <div><p className="eyebrow">ESHIET NETWORK CONTROL CENTRE</p><p>Monitor customers, subscriptions, payments and gateway health from one place.</p></div>
           <span className="role-pill">{u.role}</span>
         </div>
         <div className="admin-stats">
