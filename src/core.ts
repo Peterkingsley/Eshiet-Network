@@ -16,6 +16,7 @@ export const config = z
     KORA_MERCHANT_ID: z.string().optional(),
     ORIGIN: z.url(),
     PORT: z.coerce.number().int().positive(),
+    HOST: z.string().default("127.0.0.1"),
     DATABASE_URL: z.url(),
     APP_KEY: key,
     WEBHOOK_KEY: key,
