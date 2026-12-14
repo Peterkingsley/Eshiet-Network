@@ -121,10 +121,20 @@ export function adminRoutes(app: App) {
     return page(
       res,
       <Shell title="Staff tools">
-        <p>
-          {u.role} · {summary.customers} accounts · {summary.live} active subscriptions ·{" "}
-          {summary.flagged} flagged payments
-        </p>
+        <div className="admin-heading">
+          <div><p className="eyebrow">ESHiet NETWORK CONTROL CENTRE</p><p>Monitor customers, subscriptions, payments and gateway health from one place.</p></div>
+          <span className="role-pill">{u.role}</span>
+        </div>
+        <div className="admin-stats">
+          <article><span>ACCOUNTS</span><strong>{summary.customers}</strong><small>Registered customers</small></article>
+          <article><span>LIVE ACCESS</span><strong>{summary.live}</strong><small>Active subscriptions</small></article>
+          <article><span>FLAGGED</span><strong>{summary.flagged}</strong><small>Payments needing review</small></article>
+        </div>
+        <nav className="admin-nav" aria-label="Staff sections">
+          {support && <><a href="#support">Support queue</a><a href="#customers">Customers</a><a href="#operations">Operations</a></>}
+          {admin && <><a href="#finance">Finance</a><a href="#settings">Settings</a></>}
+          {network && <a href="#sites">Sites and gateways</a>}
+        </nav>
         <form className="form">
           <label>
             Search by customer, reference, status or date
@@ -134,7 +144,7 @@ export function adminRoutes(app: App) {
         </form>
         {support && (
           <>
-            <h2>Support queue</h2>
+            <h2 id="support">Support queue</h2>
             {!tickets.length && <p>No open requests.</p>}
             {tickets.map((t) => (
               <article key={t.id}>
@@ -150,7 +160,7 @@ export function adminRoutes(app: App) {
                 </form>
               </article>
             ))}
-            <details>
+            <details id="customers">
               <summary>Customers · first 50 matches</summary>
               {users.map((r) => (
                 <details key={r.id}>
@@ -188,7 +198,7 @@ export function adminRoutes(app: App) {
                 </details>
               ))}
             </details>
-            <details>
+            <details id="operations">
               <summary>Orders</summary>
               <Rows
                 rows={
@@ -196,7 +206,7 @@ export function adminRoutes(app: App) {
                 }
               />
             </details>
-            <details>
+            <details id="finance">
               <summary>Coupons and devices</summary>
               <Rows rows={coupons} />
               {admin && (
@@ -211,7 +221,7 @@ export function adminRoutes(app: App) {
                 </form>
               )}
             </details>
-            <details>
+            <details id="settings">
               <summary>Active subscriptions</summary>
               <form action="/admin/preview" method="post" className="form">
                 <Fields csrf={csrf} />
