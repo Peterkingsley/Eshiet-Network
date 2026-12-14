@@ -30,6 +30,11 @@ export const config = z
   .parse(process.env);
 export const local = config.APP_MODE === "local";
 if (!local && !config.ORIGIN.startsWith("https://")) throw Error("HTTPS required");
+export const allowedOrigins = new Set(
+  local
+    ? [config.ORIGIN, `http://localhost:${config.PORT}`, `http://127.0.0.1:${config.PORT}`]
+    : [config.ORIGIN],
+);
 export const sql = postgres(config.DATABASE_URL, { max: 12, onnotice: () => {} });
 export type Tx = postgres.TransactionSql;
 export const token = () => randomBytes(32).toString("hex");

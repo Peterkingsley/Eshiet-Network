@@ -8,7 +8,7 @@ import Fastify, { type FastifyReply } from "fastify";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ZodError } from "zod";
-import { check, config, Problem } from "./core.js";
+import { allowedOrigins, check, config, Problem } from "./core.js";
 export function page(reply: FastifyReply, body: ReactNode, title = "Community Wi-Fi") {
   return reply.type("text/html").send(
     "<!doctype html>" +
@@ -66,7 +66,7 @@ export function server() {
   app.addHook("onRequest", async (req, res) => {
     res.header("Cache-Control", "no-store");
     if (!["GET", "HEAD"].includes(req.method) && !req.url.startsWith("/api/v1/webhooks/")) {
-      check(req.headers.origin === config.ORIGIN, "Untrusted request origin", 403);
+      check(typeof req.headers.origin === "string" && allowedOrigins.has(req.headers.origin), "Untrusted request origin", 403);
     }
   });
   app.setErrorHandler((err: any, req, res) => {
