@@ -1,1 +1,10 @@
-{"formatter":{"indentStyle":"space","lineWidth":105},"linter":{"rules":{"recommended":true,"suspicious":{"noExplicitAny":"off"},"a11y":{"useButtonType":"off"}}}}
+{
+  "formatter": { "indentStyle": "space", "lineWidth": 105 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noExplicitAny": "off" },
+      "a11y": { "useButtonType": "off" }
+    }
+  }
+}
