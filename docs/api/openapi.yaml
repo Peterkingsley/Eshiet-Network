@@ -6,6 +6,30 @@ info:
 servers:
   - url: http://localhost:3000/api/v1
 paths:
+  /auth/register:
+    post:
+      summary: Create an account
+      responses: {'200': {description: Verification instructions}}
+  /auth/login:
+    post:
+      summary: Start a secure session
+      responses: {'302': {description: Redirect to dashboard}}
+  /auth/logout:
+    post:
+      summary: Revoke the current session
+      responses: {'302': {description: Redirect to home}}
+  /auth/forgot-password:
+    post:
+      summary: Request a password reset
+      responses: {'200': {description: Generic reset response}}
+  /auth/reset-password:
+    post:
+      summary: Consume a reset token and set a new password
+      responses: {'200': {description: Password updated}}
+  /me:
+    get:
+      summary: Read the authenticated profile
+      responses: {'200': {description: Customer profile}}
   /plans:
     get:
       summary: List active plan offers

@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import postgres from "postgres";
 import { z } from "zod";
+import argon2 from "argon2";
 
 const key = z.string().min(32);
 const amount = z.preprocess(
@@ -60,3 +61,22 @@ export type Plan = {
 export const plans = () => sql<Plan[]>`select * from plans where active order by days`;
 export const money = (value: number) =>
   `₦${(value / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+export const normalizeEmail = (value: string) => value.trim().toLowerCase();
+export const normalizePhone = (value: string) => value.replace(/[\s()-]/g, "");
+export const passwordHash = (value: string) => argon2.hash(value, { type: argon2.argon2id });
+export const passwordMatches = (value: string, stored: string) => argon2.verify(stored, value);
+export type AuthUser = { id: string; full_name: string; normalized_email: string; phone_e164: string; email_verified_at: string | null; status: string };
+export async function sessionFor(tokenValue: string | undefined) {
+  if (!tokenValue) return null;
+  const [row] = await sql<AuthUser[]>`
+    select u.id,u.full_name,u.normalized_email,u.phone_e164,u.email_verified_at,u.status
+    from sessions s join users u on u.id=s.user_id
+    where s.token_hash=${hash(tokenValue)} and s.revoked_at is null and s.expires_at>now() and u.status='active'`;
+  return row ?? null;
+}
+export async function createSession(userId: string) {
+  const sessionToken = token();
+  const csrfToken = token();
+  await sql`insert into sessions(user_id,token_hash,csrf_hash,expires_at) values(${userId},${hash(sessionToken)},${hash(csrfToken)},now()+interval '30 days')`;
+  return { sessionToken, csrfToken };
+}

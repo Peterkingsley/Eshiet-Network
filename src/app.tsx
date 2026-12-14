@@ -1,8 +1,10 @@
 import { plans, sql } from "./core.js";
 import { Home } from "./home.js";
 import { page, server } from "./http.js";
+import { registerAuthRoutes } from "./auth.js";
 export function buildApp() {
   const app = server();
+  registerAuthRoutes(app);
   app.get("/health", async () => {
     await sql`select 1 from plans limit 1`;
     return { status: "ok" };
