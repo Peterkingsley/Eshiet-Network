@@ -1,162 +1,233 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { type AuthUser, check, money, requireVerified, sessionFor, sql } from "./core.js";
-import { page } from "./http.js";
+import { check, config, money, plans, sql } from "./core.js";
+import { member, verified, current } from "./access.js";
+import { checkout, paymentFor, reconcile, walletFor } from "./billing.js";
+import { provider, webhook, kobo } from "./provider.js";
+import { page, type App } from "./http.js";
+import { Fields, Shell, date } from "./ui.js";
 
-const amount = z.coerce.number().int().positive().max(1000000000);
-async function user(req: any) {
-  return sessionFor(req.cookies.eshiet_session) as Promise<AuthUser | null>;
-}
-async function walletBalance(userId: string) {
-  const [row] = await sql<
-    { balance: number }[]
-  >`select coalesce(sum(amount_minor),0)::bigint as balance from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${userId}`;
-  return Number(row.balance);
-}
-export function registerPaymentRoutes(app: any) {
-  app.get("/buy", async (req: any, res: any) => {
-    const u = await user(req);
+const reference = z.object({ reference: z.string().regex(/^[\w-]{1,100}$/) });
+export const ledger = (id: string) =>
+  sql`select entry_type,amount_minor,l.created_at,source_id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${id} order by l.created_at desc`;
+export const history = (
+  id: string,
+) => sql`select p.provider_reference,p.status,p.amount_minor,p.created_at,p.review,
+ case when t.id is null then o.plan_snapshot->>'name' else 'Wallet funding' end as label
+ from payments p left join orders o on p.order_id=o.id left join wallet_topups t on p.wallet_topup_id=t.id
+ where coalesce(t.user_id,o.user_id)=${id} order by p.created_at desc`;
+export function registerPaymentRoutes(app: App) {
+  app.get("/api/v1/me", async (req) => member(req));
+  app.get(
+    "/api/v1/me/orders",
+    async (req) =>
+      sql`select id,plan_snapshot,status,payment_method,amount_minor,created_at from orders where user_id=${(await member(req)).id} order by created_at desc`,
+  );
+  app.get("/api/v1/me/payments", async (req) => history((await member(req)).id));
+  app.get("/api/v1/me/wallet", async (req) => walletFor((await member(req)).id));
+  app.get("/api/v1/me/wallet/transactions", async (req) => ledger((await member(req)).id));
+  app.get("/buy", async (req, res) => {
+    const u = await current(req);
     if (!u) return res.redirect("/login");
-    const offers = await sql<any[]>`select * from plans where active order by days`;
+    const wallet = await walletFor(u.id);
     return page(
       res,
-      <main className="panel">
-        <p className="eyebrow">BUY INTERNET</p>
-        <h1>Choose a plan</h1>
-        <div className="plan-grid">
-          {offers.map((p) => (
-            <article className="plan" key={p.id}>
+      <Shell title="Buy internet">
+        <p>
+          Unlimited data starts at verified payment. Unused coupons expire with your plan. Renew after
+          expiry. Each coupon stays with one device.
+        </p>
+        <p>
+          Wallet balance · {money(wallet.balance)} · <a href="/wallet">Fund wallet</a>
+        </p>
+        <div className="tiles">
+          {(await plans()).map((p) => (
+            <article key={p.id}>
               <h2>{p.name}</h2>
+              <strong>{money(p.price)}</strong>
               <p>
-                {money(p.price)} · {p.days} days · {p.coupons} coupon{p.coupons > 1 ? "s" : ""}
+                {p.days === 1 ? "24 hours" : `${p.days} days`} · {p.coupons} coupon
+                {p.coupons > 1 ? "s" : ""}
+                <br />
+                Up to {p.mbps} Mbps shared
               </p>
-              <form method="post" action="/orders/kora">
+              <form method="post" className="form">
+                <Fields csrf={req.cookies.eshiet_csrf} />
                 <input type="hidden" name="planId" value={p.id} />
-                <button className="button" type="submit">
-                  Pay with Kora <span>↗</span>
+                <input type="hidden" name="version" value={p.version} />
+                <button className="button" formAction="/orders/kora">
+                  Pay with Kora
+                </button>
+                <button className="button outline" formAction="/orders/wallet">
+                  Pay with wallet
                 </button>
               </form>
             </article>
           ))}
         </div>
-      </main>,
+        <p>
+          Sandbox only. No real charges or Wi-Fi access. <a href="/terms">Service terms</a>
+        </p>
+      </Shell>,
       "Buy internet",
     );
   });
-  app.post("/orders/kora", async (req: any, res: any) => {
-    const u = await requireVerified(await user(req));
-    const { planId } = z.object({ planId: z.string().uuid() }).parse(req.body || {});
-    const [order] = await sql<
-      any[]
-    >`insert into orders(user_id,plan_id,plan_snapshot,amount_minor,payment_method,idempotency_key) select ${u.id},id,to_jsonb(plans),price,'kora',gen_random_uuid()::text from plans where id=${planId} and active returning id,amount_minor`;
-    check(order, "Plan unavailable.", 404);
-    const reference = `mock_order_${order.id}`;
-    await sql`insert into payments(order_id,provider,provider_reference,status,amount_minor) values(${order.id},'kora',${reference},'pending',${order.amount_minor})`;
-    return res.redirect(`/payments/mock/complete/order/${order.id}`);
+  app.post("/orders/:kind", async (req, res) => {
+    const u = await verified(req);
+    const { kind } = z.object({ kind: z.enum(["wallet", "kora"]) }).parse(req.params);
+    const data = z
+      .object({ planId: z.uuid(), key: z.uuid(), version: z.coerce.number().int().positive() })
+      .parse(req.body);
+    return res.redirect(await checkout(u, { kind, ...data }), 303);
   });
-  app.get("/wallet", async (req: any, res: any) => {
-    const u = await user(req);
+  app.get("/wallet", async (req, res) => {
+    const u = await current(req);
     if (!u) return res.redirect("/login");
-    return page(res, <Wallet balance={await walletBalance(u.id)} />, "Wallet");
+    const [wallet, entries, payments] = await Promise.all([
+      walletFor(u.id),
+      ledger(u.id),
+      history(u.id),
+    ]);
+    return page(
+      res,
+      <Shell title="Wallet" active="Wallet">
+        <div className="tiles">
+          <article>
+            <h2>{wallet.frozen ? "Frozen for review" : "Available balance"}</h2>
+            <strong>{money(wallet.balance)}</strong>
+            <p>Prepaid credit for Eshiet services only. No transfers or withdrawals.</p>
+            <a className="button" href="/buy">
+              Buy internet
+            </a>
+          </article>
+          <article>
+            <h2>Fund wallet</h2>
+            <form method="post" action="/wallet/topups" className="form">
+              <Fields csrf={req.cookies.eshiet_csrf} />
+              <label>
+                Amount in naira
+                <input
+                  type="number"
+                  name="amount"
+                  min={(config.TOPUP_MIN || 1) / 100}
+                  max={(config.TOPUP_MAX ?? 1e9) / 100}
+                  step="0.01"
+                  required
+                  placeholder="700"
+                />
+              </label>
+              <input type="hidden" name="fee" value={config.TOPUP_FEE ?? 0} />
+              Sandbox fee · {money(config.TOPUP_FEE ?? 0)}
+              <button className="button">Review funding</button>
+            </form>
+          </article>
+        </div>
+        <h2>Wallet transactions</h2>
+        {!entries.length && <p>No entries yet.</p>}
+        {entries.map((e) => (
+          <article key={e.source_id + e.entry_type}>
+            {e.entry_type.replaceAll("_", " ")} · {money(Number(e.amount_minor))}
+            <small>
+              {date(e.created_at)} · {e.source_id}
+            </small>
+          </article>
+        ))}
+        <h2>Payments</h2>
+        {!payments.length && <p>No payments yet.</p>}
+        {payments.map((p) => (
+          <article key={p.provider_reference}>
+            <a href={`/payments/${p.provider_reference}`}>
+              {p.label} · {money(Number(p.amount_minor))} · {p.status}
+            </a>
+            <small>
+              {date(p.created_at)} · {p.provider_reference}
+            </small>
+          </article>
+        ))}
+      </Shell>,
+      "Wallet",
+    );
   });
-  app.post("/wallet/topups", async (req: any, res: any) => {
-    const u = await requireVerified(await user(req));
-    const data = z.object({ amount }).parse(req.body || {});
-    const walletId = await sql.begin(async (tx) => {
-      const [w] = await tx<
-        { id: string }[]
-      >`insert into wallets(user_id) values(${u.id}) on conflict(user_id) do update set user_id=excluded.user_id returning id`;
-      const id = randomUUID(),
-        reference = `mock_topup_${id}`;
-      await tx`insert into wallet_topups(id,user_id,wallet_id,amount_minor,provider_reference) values(${id},${u.id},${w.id},${data.amount},${reference})`;
-      await tx`insert into payments(wallet_topup_id,provider,provider_reference,status,amount_minor) values(${id},'kora',${reference},'pending',${data.amount})`;
-      return id;
-    });
-    return res.redirect(`/payments/mock/complete/topup/${walletId}`);
+  app.post("/wallet/topups", async (req, res) => {
+    const u = await verified(req);
+    const { amount, key, fee } = z
+      .object({
+        amount: z.union([z.string(), z.number()]),
+        key: z.uuid(),
+        fee: z.coerce.number().int().nonnegative(),
+      })
+      .parse(req.body);
+    return res.redirect(await checkout(u, { kind: "topup", key, fee, amount: kobo(amount) }), 303);
   });
-  app.post("/orders/wallet", async (req: any, res: any) => {
-    const u = await requireVerified(await user(req));
-    const { planId } = z.object({ planId: z.string().uuid() }).parse(req.body || {});
-    const order = await sql.begin(async (tx) => {
-      const [plan] = await tx<any[]>`select * from plans where id=${planId} and active for update`;
-      check(plan, "Plan unavailable.", 404);
-      const [w] = await tx<
-        { id: string }[]
-      >`insert into wallets(user_id) values(${u.id}) on conflict(user_id) do update set user_id=excluded.user_id returning id`;
-      const [bal] = await tx<
-        { balance: number }[]
-      >`select coalesce(sum(amount_minor),0)::bigint as balance from wallet_ledger_entries where wallet_id=${w.id}`;
-      check(Number(bal.balance) >= plan.price, "Insufficient wallet balance.", 402);
-      const id = randomUUID();
-      await tx`insert into orders(id,user_id,plan_id,plan_snapshot,amount_minor,payment_method,idempotency_key) values(${id},${u.id},${plan.id},${tx.json(plan)},${plan.price},'wallet',${id})`;
-      await tx`insert into wallet_ledger_entries(wallet_id,amount_minor,entry_type,source_type,source_id,idempotency_key) values(${w.id},-${plan.price},'purchase_debit','order',${id},${id})`;
-      await tx`update orders set status='paid',paid_at=now() where id=${id}`;
-      await tx`insert into subscriptions(user_id,order_id,starts_at,expires_at,speed_policy_snapshot) values(${u.id},${id},now(),now()+(${plan.days}||' days')::interval,${tx.json(plan)})`;
-      return id;
-    });
-    return res.redirect(`/dashboard?order=${order}`);
+  app.get("/payments/:reference", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { reference: ref } = reference.parse(req.params);
+    const p = await paymentFor(ref, u.id);
+    return page(
+      res,
+      <Shell title={p.plan_snapshot?.name ?? "Wallet funding"}>
+        <article>
+          <p>
+            {p.provider === "mock" ? "Simulated payment" : "Kora test checkout"} · {p.status}
+          </p>
+          <strong>{money(Number(p.amount_minor))}</strong>
+          {p.credit && (
+            <p>
+              {money(Number(p.credit))} credit + {money(p.fee_minor)} fee
+            </p>
+          )}
+          <small>{ref}</small>
+          {p.review && <p role="alert">Under review. Contact support before retrying.</p>}
+          {p.status === "pending" &&
+            (p.provider === "mock" ? (
+              <form method="post" action={`/payments/${ref}/simulate`} className="quick-actions">
+                <Fields csrf={req.cookies.eshiet_csrf} />
+                <button name="result" value="succeeded" className="button">
+                  Simulate success
+                </button>
+                <button name="result" value="failed" className="button outline">
+                  Simulate failure
+                </button>
+              </form>
+            ) : (
+              p.checkout_url && (
+                <a className="button" href={p.checkout_url}>
+                  Continue to Kora
+                </a>
+              )
+            ))}
+          <p>
+            <a href={p.credit ? "/wallet" : "/dashboard"}>
+              Return to {p.credit ? "wallet" : "dashboard"}
+            </a>
+          </p>
+        </article>
+      </Shell>,
+      "Payment",
+    );
   });
-  app.get("/payments/mock/complete/topup/:id", async (req: any, res: any) => {
-    check(process.env.APP_MODE === "local", "Mock payments are disabled.", 404);
-    const [topup] = await sql<
-      { id: string; provider_reference: string; amount_minor: number }[]
-    >`select id,provider_reference,amount_minor from wallet_topups where id=${req.params.id}`;
-    check(topup, "Top-up not found.", 404);
-    await sql.begin(async (tx) => {
-      const [p] = await tx<
-        { id: string; status: string }[]
-      >`select id,status from payments where provider_reference=${topup.provider_reference} for update`;
-      if (p.status === "succeeded") return;
-      await tx`update payments set status='succeeded',verified_at=now(),webhook_event_id=${`mock_${topup.id}`} where id=${p.id}`;
-      await tx`update wallet_topups set status='succeeded',settled_at=now() where id=${topup.id}`;
-      const [w] = await tx<
-        { wallet_id: string }[]
-      >`select wallet_id from wallet_topups where id=${topup.id}`;
-      await tx`insert into wallet_ledger_entries(wallet_id,amount_minor,entry_type,source_type,source_id,idempotency_key) values(${w.wallet_id},${topup.amount_minor},'topup_credit','wallet_topup',${topup.id},${topup.id}) on conflict(idempotency_key) do nothing`;
-    });
-    return res.redirect("/wallet");
+  app.post("/payments/:reference/simulate", async (req, res) => {
+    check(provider === "mock", "Simulation disabled.", 404);
+    const u = await verified(req);
+    const { reference: ref } = reference.parse(req.params);
+    const { result } = z.object({ result: z.enum(["succeeded", "failed"]) }).parse(req.body);
+    const p = await paymentFor(ref, u.id);
+    check(p.provider === "mock", "Simulation disabled.", 404);
+    await sql`update payments set mock_result=${result} where id=${p.id} and status='pending' and mock_result is null`;
+    await reconcile(ref);
+    const final = await paymentFor(ref, u.id);
+    return res.redirect(
+      final.status !== "succeeded" || final.review
+        ? `/payments/${ref}`
+        : p.credit
+          ? "/wallet"
+          : "/dashboard#coupons",
+      303,
+    );
   });
-  app.get("/payments/mock/complete/order/:id", async (req: any, res: any) => {
-    check(process.env.APP_MODE === "local", "Mock payments are disabled.", 404);
-    const [order] = await sql<
-      any[]
-    >`select o.*,p.id as payment_id,p.provider_reference from orders o join payments p on p.order_id=o.id where o.id=${req.params.id}`;
-    check(order, "Order not found.", 404);
-    await sql.begin(async (tx) => {
-      const [p] = await tx<
-        { id: string; status: string }[]
-      >`select id,status from payments where id=${order.payment_id} for update`;
-      if (p.status === "succeeded") return;
-      await tx`update payments set status='succeeded',verified_at=now(),webhook_event_id=${`mock_${order.id}`} where id=${p.id}`;
-      await tx`update orders set status='paid',paid_at=now() where id=${order.id} and status='pending'`;
-      await tx`insert into subscriptions(user_id,order_id,starts_at,expires_at,speed_policy_snapshot) values(${order.user_id},${order.id},now(),now()+(${Number(order.plan_snapshot.days)}||' days')::interval,${JSON.stringify(order.plan_snapshot)}) on conflict(order_id) do nothing`;
-    });
-    return res.redirect("/dashboard");
+  app.post("/api/v1/webhooks/payments/kora", async (req) => {
+    const hint = webhook(req.body, req.headers["x-korapay-signature"]);
+    await reconcile(hint.reference, hint);
+    return { received: true };
   });
-}
-function Wallet({ balance }: { balance: number }) {
-  return (
-    <main className="dashboard">
-      <header className="dashbar">
-        <a className="brand" href="/">
-          Eshiet <small>NETWORK</small>
-        </a>
-        <a href="/dashboard">Dashboard</a>
-      </header>
-      <section className="dash-hero">
-        <p className="eyebrow">YOUR WALLET</p>
-        <h1>{money(balance)}</h1>
-        <p>Prepaid credit for Eshiet Network services only.</p>
-        <form method="post" action="/wallet/topups" className="form">
-          <label>
-            Amount in kobo
-            <input name="amount" type="number" min="100" required placeholder="e.g. 100000" />
-          </label>
-          <button className="button" type="submit">
-            Fund wallet <span>↗</span>
-          </button>
-        </form>
-      </section>
-    </main>
-  );
 }

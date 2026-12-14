@@ -1,3 +1,4 @@
+import { issue } from "./coupons.js";
 import { readdirSync, readFileSync } from "node:fs";
 import { hash, sql } from "./core.js";
 
@@ -17,6 +18,11 @@ try {
       await tx.unsafe(source);
       await tx`insert into migrations values(${name},${hash(source)})`;
       console.log("Applied", name);
+      if (name === "006_entitlements.sql") {
+        const previous =
+          await tx`select id,speed_policy_snapshot from subscriptions where status='active' and expires_at>now()`;
+        for (const row of previous) await issue(tx, row.id, row.speed_policy_snapshot.coupons);
+      }
     }
   });
 } finally {

@@ -1,57 +1,200 @@
 openapi: 3.1.0
 info:
-  title: Eshiet Network API
-  version: 0.1.0
-  description: Phase 1 public contract. Payment, identity and gateway endpoints are added in their phases.
+  title: Eshiet Network sandbox
+  version: 0.2.0
+  description: >
+    JSON reads and server-rendered form actions share a single origin.
+    Send the exact Origin on browser POST requests. Logged-in forms carry a session-bound csrf field
+    or x-csrf-token header. Send a new UUID key per purchase and reuse it on retries.
+    JSON errors have error and status properties. PostgreSQL bigint fields may be decimal strings.
 servers:
-  - url: http://localhost:3000/api/v1
+  - url: /
+security:
+  - session: []
 paths:
-  /auth/register:
-    post:
-      summary: Create an account
-      responses: {'200': {description: Verification instructions}}
-  /auth/login:
-    post:
-      summary: Start a secure session
-      responses: {'302': {description: Redirect to dashboard}}
-  /auth/logout:
-    post:
-      summary: Revoke the current session
-      responses: {'302': {description: Redirect to home}}
-  /auth/forgot-password:
-    post:
-      summary: Request a password reset
-      responses: {'200': {description: Generic reset response}}
-  /auth/reset-password:
-    post:
-      summary: Consume a reset token and set a new password
-      responses: {'200': {description: Password updated}}
-  /me:
+  /health:
     get:
-      summary: Read the authenticated profile
-      responses: {'200': {description: Customer profile}}
-  /plans:
+      security: []
+      responses: {'200': {description: Database reachable}}
+  /api/v1/plans:
     get:
-      summary: List active plan offers
+      security: []
       responses:
         '200':
-          description: Active plans sorted by validity
+          description: Active plans in order of validity
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Plan'
+              schema: {type: array, items: {$ref: '#/components/schemas/Plan'}}
+  /register:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [full_name, email, phone, password, terms]
+              properties:
+                full_name: {type: string}
+                phone: {type: string}
+                email: {type: string, format: email}
+                password: {type: string, minLength: 12}
+                terms: {const: 'on'}
+                marketing: {const: 'on'}
+      responses: {'200': {description: Verification instructions}}
+  /login:
+    post:
+      security: []
+      summary: Log in with email and password
+      responses: {'302': {description: Session cookies and redirect}, '401': {description: Invalid credentials}}
+  /logout:
+    post:
+      responses: {'302': {description: Session revoked}}
+  /verify-email:
+    get:
+      security: []
+      parameters:
+        - {in: query, name: token, required: true, schema: {type: string}}
+      responses: {'200': {description: Email verification result}}
+  /forgot-password:
+    post:
+      security: []
+      responses: {'200': {description: Recovery instructions}}
+  /reset-password:
+    post:
+      security: []
+      summary: Consume recovery token and set password
+      responses: {'200': {description: Password changed and sessions revoked}}
+  /api/v1/me:
+    get:
+      responses: {'200': {description: Signed-in profile and role}}
+  /api/v1/me/orders:
+    get:
+      responses: {'200': {description: Own orders with saved plan terms and method}}
+  /api/v1/me/payments:
+    get:
+      responses: {'200': {description: Own top-ups and direct payment references and statuses}}
+  /api/v1/me/subscriptions:
+    get:
+      responses: {'200': {description: Subscription history without coupon secrets}}
+  /api/v1/me/devices:
+    get:
+      responses: {'200': {description: Own device aliases and claim state}}
+  /api/v1/me/wallet:
+    get:
+      responses:
+        '200':
+          description: Ledger balance and hold status
+          content:
+            application/json:
+              example: {balance: 350000, frozen: false}
+  /api/v1/me/wallet/transactions:
+    get:
+      responses: {'200': {description: Ledger entries with signed kobo amounts and source IDs}}
+  /wallet/topups:
+    post:
+      summary: Start funding with a naira amount and quoted fee in kobo
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [amount, fee, key, csrf]
+              properties:
+                amount: {type: string, example: '3500.00'}
+                fee: {type: integer, example: 0}
+                key: {type: string, format: uuid}
+                csrf: {type: string}
+      responses: {'303': {description: Review payment}}
+  /orders/{kind}:
+    post:
+      parameters:
+        - {in: path, name: kind, required: true, schema: {enum: [wallet, kora]}}
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [planId, version, key, csrf]
+              properties:
+                planId: {type: string, format: uuid}
+                version: {type: integer}
+                key: {type: string, format: uuid}
+                csrf: {type: string}
+      responses:
+        '303': {description: Payment review or fulfilled dashboard}
+        '402': {description: Insufficient balance}
+        '409': {description: Renewal locked or quote changed}
+  /payments/{reference}:
+    get:
+      parameters:
+        - {in: path, name: reference, required: true, schema: {type: string}}
+      responses: {'200': {description: Owner-only read-only review and status page}}
+  /api/v1/webhooks/payments/kora:
+    post:
+      security: []
+      parameters:
+        - {in: header, name: x-korapay-signature, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                event: {type: string}
+                data: {type: object}
+            example: {event: charge.success, data: {reference: esh-example, amount: 700, currency: NGN, status: success}}
+      responses:
+        '200': {description: Notification processed against provider state}
+        '401': {description: Invalid data signature}
+  /portal/connect:
+    post:
+      summary: Connect to a demo gateway by UUID and issue session-bound proof
+      responses: {'303': {description: Continue to portal with HttpOnly cookies}}
+  /portal/redeem:
+    post:
+      summary: Bind a code to the signed simulated client
+      responses: {'200': {description: Simulated authorization result}, '409': {description: Already claimed or unavailable}}
+  /portal/reconnect:
+    post:
+      responses: {'200': {description: Simulated retry or denial}}
+  /admin/preview:
+    post:
+      summary: Preview days for selected subscription IDs or all eligible active subscriptions
+      responses: {'303': {description: Ten-minute preview for the initiating administrator}}
+  /admin/confirm:
+    post:
+      summary: Confirm a preview by ID
+      responses: {'303': {description: Batch applied once}, '409': {description: Expired or stale preview}}
+  /admin/adjustments:
+    post:
+      summary: Request signed kobo exception with customer UUID, key and reason
+      responses: {'303': {description: Exception recorded}}
+  /admin/approve:
+    post:
+      summary: Approve adjustment ID
+      responses: {'303': {description: Adjustment posted once}, '403': {description: Independent approval required}}
+  /admin/disputes:
+    post:
+      summary: Hold or release a settled payment by reference and reason
+      responses: {'303': {description: Audited action}, '409': {description: Ineligible reference}}
 components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: eshiet_session}
   schemas:
     Plan:
       type: object
       required: [id, name, price, days, coupons, mbps, version]
       properties:
         id: {type: string, format: uuid}
-        name: {type: string, enum: [Daily, Weekly, Monthly]}
+        name: {type: string}
         price: {type: integer, description: NGN kobo}
         days: {type: integer}
         coupons: {type: integer}
-        mbps: {type: integer, description: Aggregate maximum for the subscription}
+        mbps: {type: integer, description: Shared maximum}
         version: {type: integer}

@@ -19,6 +19,7 @@ export function page(reply: FastifyReply, body: ReactNode, title = "Community Wi
             <meta name="viewport" content="width=device-width,initial-scale=1" />
             <title>{`${title} · Eshiet Network`}</title>
             <link rel="stylesheet" href="/assets/main.css" />
+            <link rel="stylesheet" href="/assets/account.css" />
             <script src="/assets/app.js" defer />
           </head>
           <body>{body}</body>
@@ -27,7 +28,6 @@ export function page(reply: FastifyReply, body: ReactNode, title = "Community Wi
   );
 }
 export function server() {
-  const authAttempts = new Map<string, { started: number; count: number }>();
   const app = Fastify({
     logger:
       process.env.NODE_ENV === "test"
@@ -39,21 +39,31 @@ export function server() {
     bodyLimit: 16384,
   });
   app.register(helmet, {
+    referrerPolicy: { policy: "same-origin" },
     contentSecurityPolicy: { directives: { "style-src": ["'self'"], "form-action": ["'self'"] } },
   });
   app.register(formbody);
   app.register(cookie);
-  app.register(rateLimit, { max: 100, timeWindow: 60000 });
+  const sensitive = new Set([
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+    "/resend-verification",
+  ]);
+  const bucket = (req: import("fastify").FastifyRequest) =>
+    req.method === "POST" && sensitive.has(req.routeOptions.url ?? "")
+      ? req.routeOptions.url
+      : "general";
+  app.register(rateLimit, {
+    keyGenerator: (req) => `${req.ip}:${bucket(req)}`,
+    max: (req) => (bucket(req) === "general" ? 180 : 15),
+    timeWindow: 60000,
+    allowList: (req) => req.routeOptions.url === "/assets/*",
+  });
   app.register(assets, { root: resolve("public"), prefix: "/assets/" });
   app.addHook("onRequest", async (req, res) => {
     res.header("Cache-Control", "no-store");
-    if (req.method === "POST" && /^\/(login|register|forgot-password|resend-verification)$/.test(req.url.split("?")[0])) {
-      const key = `${req.ip}:${req.url.split("?")[0]}`;
-      const now = Date.now();
-      const current = authAttempts.get(key);
-      if (!current || now - current.started >= 60_000) authAttempts.set(key, { started: now, count: 1 });
-      else { current.count += 1; if (current.count > 100) throw new Problem("Please try again later.", 429); }
-    }
     if (!["GET", "HEAD"].includes(req.method) && !req.url.startsWith("/api/v1/webhooks/")) {
       check(req.headers.origin === config.ORIGIN, "Untrusted request origin", 403);
     }
@@ -84,4 +94,4 @@ export function server() {
   });
   return app;
 }
-export type App = ReturnType<typeof server>;
+export type App = import("fastify").FastifyInstance;

@@ -37,3 +37,9 @@ MikroTik will enforce access. The server supplies policy and the simulator can o
 ## ADR 4 — Security boundaries
 
 Hash passwords with Argon2id. Persist only digests of random sessions and single-use verification/reset tokens. Use Secure, HttpOnly, SameSite cookies on HTTPS, enforce same-origin mutations and throttle sensitive endpoints. Scope customer reads to the authenticated identity. Separate support, network operations and administrator permissions. Audit all sensitive staff changes with actor, request, reason and redacted before/after values. Store keys outside source control. Use sandbox adapters until provider configuration, review and staging verification are complete.
+
+## Implementation map
+
+The Fastify registration scope installs security plugins before routes. Server-rendered forms and versioned JSON reads share the session helpers in `access.ts`. The browser receives no provider keys. `provider.ts` handles the two sandbox modes and only trusts charge queries. `billing.ts` serializes settlement. `coupons.ts` issues encrypted codes on the same database connection. `gateway.ts` rechecks bindings after reservation and records simulated authorization by coupon and nonce. `operations.ts` owns staff mutations with transaction-scoped audit entries.
+
+Payment state is durable in PostgreSQL. Run the bounded reconciliation sweep separately. Email sending is synchronous and gateway retries are initiated by reconnect. A production outbox, shared throttle store, monitoring integration and hardware adapter remain open. The [delivery report](sandbox-progress.md) supersedes historical phase notes.

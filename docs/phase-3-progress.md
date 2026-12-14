@@ -1,5 +1,7 @@
 # Phase 3 progress
 
+This is a historical baseline. See the [sandbox delivery report](sandbox-progress.md) for subsequent changes.
+
 ## Delivered
 
 - PostgreSQL wallets, immutable signed-kobo ledger entries, orders, payments, wallet top-ups and subscriptions.

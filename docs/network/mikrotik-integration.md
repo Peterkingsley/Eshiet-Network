@@ -23,3 +23,7 @@ Prefer central RADIUS for multiple sites. Compare the authenticated HotSpot API 
 - [ ] Test movement between access points and separate routed sites. Record reauthentication and session overlap. Obtain sign-off on limits, support procedures and pilot results before expansion.
 
 No hardware results are implied by this checklist.
+
+## Reproducing the simulator
+
+In two separate browser profiles, use the demo login and connect from /portal. Select a site and submit the connect form. The server mints an opaque simulated identity and a signed five-minute context. Use the staff site settings to simulate timeout, denial or offline behavior. Restore online mode and retry from the original profile. Changing sites preserves the mock identity. Clearing it represents a changed device and requires support review. A successful simulation records a decision in PostgreSQL only.

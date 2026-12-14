@@ -36,3 +36,10 @@ All plans have unlimited data. Throughput depends on capacity. One subscription 
 3. **Customer rights.** Confirm legal copy, statutory remedies, email notices, marketing language, retention and deletion procedure. Define lost-phone and randomized-address escalation without automatic reallocation.
 4. **Promotions.** Confirm eligible populations, dates, renewal interaction, conflict handling and rollback authority. Review the proposed treatment of gifts and overlapping payments.
 5. **Network.** Confirm congestion admission rules, fairness, site ceilings and cross-gateway enforcement with a measured pilot. Do not promise continuous roaming or a minimum speed.
+
+## Sandbox configuration in this branch
+
+- Top-up forms accept decimal naira. Limits, the flat fee and the adjustment approval threshold are configured in integer kobo. Unset fees simulate zero, and an unset threshold requires a second administrator for every exception. The input validation ceiling is a technical guard only. Hosted initialization currently requires whole naira.
+- A payment dispute suspends its subscription or freezes its wallet. An administrator can release that specific hold after investigation. Provider reversals are distinct. Spent, reversed funding stays frozen for manual reconciliation.
+- A free-time campaign extends active subscriptions, including unused coupons. A preview lasts ten minutes. No changes occur if it expires or the operator abandons it. Once confirmed there is no automatic clawback. Escalate corrections for an audited, owner-approved remedy. No new entitlement is granted to expired users.
+- Sites can have a lower simulated speed ceiling. A device cookie is a test fixture only. A changed identity requires a support request and cannot automatically replace a device.

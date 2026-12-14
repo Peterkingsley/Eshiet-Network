@@ -12,6 +12,8 @@ const amount = z.preprocess(
 export const config = z
   .object({
     APP_MODE: z.enum(["local", "staging"]),
+    PAYMENT_PROVIDER: z.enum(["mock", "kora"]).default("mock"),
+    KORA_MERCHANT_ID: z.string().optional(),
     ORIGIN: z.url(),
     PORT: z.coerce.number().int().positive(),
     DATABASE_URL: z.url(),
@@ -65,7 +67,15 @@ export const normalizeEmail = (value: string) => value.trim().toLowerCase();
 export const normalizePhone = (value: string) => value.replace(/[\s()-]/g, "");
 export const passwordHash = (value: string) => argon2.hash(value, { type: argon2.argon2id });
 export const passwordMatches = (value: string, stored: string) => argon2.verify(stored, value);
-export type AuthUser = { id: string; full_name: string; normalized_email: string; phone_e164: string; email_verified_at: string | null; status: string; role: string };
+export type AuthUser = {
+  id: string;
+  full_name: string;
+  normalized_email: string;
+  phone_e164: string;
+  email_verified_at: string | null;
+  status: string;
+  role: string;
+};
 export async function sessionFor(tokenValue: string | undefined) {
   if (!tokenValue) return null;
   const [row] = await sql<AuthUser[]>`
@@ -82,11 +92,13 @@ export async function createSession(userId: string) {
 }
 export async function sessionCsrf(sessionToken: string | undefined, csrfToken: string | undefined) {
   if (!sessionToken || !csrfToken) return false;
-  const [row] = await sql<{ csrf_hash: string }[]>`select csrf_hash from sessions where token_hash=${hash(sessionToken)} and revoked_at is null and expires_at>now()`;
+  const [row] = await sql<
+    { csrf_hash: string }[]
+  >`select csrf_hash from sessions where token_hash=${hash(sessionToken)} and revoked_at is null and expires_at>now()`;
   return !!row && matches(hash(csrfToken), row.csrf_hash);
 }
 export async function requireVerified(user: AuthUser | null) {
-  check(user, 'Please log in first.', 401);
-  check(user.email_verified_at, 'Verify your email before using this feature.', 403);
+  check(user, "Please log in first.", 401);
+  check(user.email_verified_at, "Verify your email before using this feature.", 403);
   return user;
 }

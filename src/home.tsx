@@ -36,7 +36,7 @@ export function Home({ offers }: { offers: Plan[] }) {
             </h1>
             <p className="lede">
               Fast, dependable internet access for your everyday life. Choose a plan, claim your coupon,
-              and get online in minutes.
+              and explore the Wi-Fi simulator.
             </p>
             <div className="actions">
               <a className="button" href="#plans">
@@ -72,7 +72,7 @@ export function Home({ offers }: { offers: Plan[] }) {
         <section className="ticker">
           <span>UNLIMITED DATA</span>
           <b>•</b>
-          <span>UP TO 9 MBPS AGGREGATE</span>
+          <span>SHARED PLAN SPEED</span>
           <b>•</b>
           <span>NO HIDDEN SURPRISES</span>
           <b>•</b>
@@ -169,6 +169,8 @@ export function Home({ offers }: { offers: Plan[] }) {
         </section>
       </main>
       <footer>
+        <a href="/support">Help and contact</a>
+        <a href="/terms">Terms and privacy</a>
         <a className="brand" href="/">
           <span className="mark">
             <i />

@@ -22,3 +22,11 @@ These are verification targets. An item is complete only when its result is reco
 ## Release evidence
 
 Record commit, environment, command, measured outcome and remaining risk. Include dependency scanning, keyboard and contrast review, peak-load observations, failed-job alerts and recovery timings. Restore into an isolated database and compare wallet sums, payment references and entitlement counts. Never replay outbound jobs against live providers during a restore drill.
+
+## Sandbox checks
+
+Run `npm run check` and `npm run browser` after local setup. Both create a uniquely named PostgreSQL database, migrate from empty and remove the test database on exit. Use the Compose administrator on loopback only. The browser suite starts a temporary server and uses fictional seed accounts. Set CAPTURE=1 with an existing test-results directory to retain screenshots.
+
+The Chromium run checked home, dashboard, wallet, checkout, connected portal, profile and staff tools with axe WCAG 2.0/2.1 A and AA rules at 390 px and checked horizontal overflow at 320, 390, 768 and 1440 px. It also verified CSS loading, funding, Weekly wallet checkout, dashboard codes, claim, reconnect, session isolation, direct Daily purchase and an administrator grant. Automated scans do not establish conformance. Real assistive technology, low-bandwidth phones and captive assistants still need a manual pass.
+
+The local smoke run completed 64 catalogue reads with eight concurrent clients. It is not a production capacity estimate. A PostgreSQL 17 custom-format dump restored to a fresh temporary database matched the migration, payment, subscription and coupon counts and total signed ledger amount. The temporary copy was removed. Staging still needs a timed recovery exercise with per-wallet and per-reference checks.
