@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ReactNode } from "react";
-import { House, Wallet, Wifi, Store, UserRound } from "lucide-react";
+import { House, Store, UserRound } from "lucide-react";
 export const date = (value: Date) =>
   `${new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }).format(value)} WAT`;
 export function Fields({ csrf }: { csrf: string | undefined }) {
@@ -13,38 +13,24 @@ export function Fields({ csrf }: { csrf: string | undefined }) {
 }
 const links = [
   ["Home", "/dashboard", House],
-  ["Wallet", "/wallet", Wallet],
-  ["Subscriptions", "/dashboard#subscriptions", Wifi],
-  ["Marketplace", "/dashboard#market", Store],
+  ["Marketplace", "/marketplace", Store],
   ["Profile", "/profile", UserRound],
 ] as const;
 export function Shell({
   children,
   title,
   active,
+  hideTitle = false,
 }: {
   children: ReactNode;
   title: string;
   active?: string;
+  hideTitle?: boolean;
 }) {
   return (
     <main className="account">
       <div className="wrap">
-        <header className="dashbar">
-          <a className="brand" href="/dashboard">
-            <span className="mark">
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>
-              Eshiet <small>NETWORK</small>
-            </span>
-          </a>
-          <a href="/support">Get help</a>
-        </header>
-        <h1>{title}</h1>
+        {!hideTitle && <h1>{title}</h1>}
         {children}
         <nav className="dock" aria-label="Account">
           {links.map(([label, url, Icon]) => (

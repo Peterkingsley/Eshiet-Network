@@ -72,7 +72,6 @@ export function Home({ offers }: { offers: Plan[] }) {
         <section className="ticker">
           <span>UNLIMITED DATA</span>
           <b>•</b>
-          <span>SHARED PLAN SPEED</span>
           <b>•</b>
           <span>NO HIDDEN SURPRISES</span>
           <b>•</b>
@@ -137,7 +136,7 @@ export function Home({ offers }: { offers: Plan[] }) {
                   <small> / {plan.days === 1 ? "day" : `${plan.days} days`}</small>
                 </h3>
                 <p>
-                  Up to <strong>{plan.mbps} Mbps</strong> shared across your active device
+                  Unlimited data access across your active device
                   {plan.coupons > 1 ? "s" : ""}.
                 </p>
                 <ul>

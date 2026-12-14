@@ -22,3 +22,19 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     }
   });
 }
+const formatRemaining = (milliseconds) => {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+  return days > 0 ? `${days}d ${hours}h ${minutes}m left` : `${hours}h ${minutes}m ${remainingSeconds}s left`;
+};
+const updateCountdowns = () => {
+  for (const element of document.querySelectorAll("[data-countdown]")) {
+    const remaining = new Date(element.dataset.countdown).getTime() - Date.now();
+    element.textContent = remaining > 0 ? formatRemaining(remaining) : "Expired";
+  }
+};
+updateCountdowns();
+if (document.querySelector("[data-countdown]")) window.setInterval(updateCountdowns, 1000);

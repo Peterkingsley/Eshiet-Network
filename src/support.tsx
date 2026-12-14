@@ -4,6 +4,7 @@ import { sql, check } from "./core.js";
 import { page, type App } from "./http.js";
 import { Fields, Shell, date } from "./ui.js";
 import { support } from "./operations.js";
+import { ArrowLeft, BookOpen, Mail, MessageCircle, Phone } from "lucide-react";
 const message = z
   .string()
   .trim()
@@ -43,19 +44,18 @@ export function supportRoutes(app: App) {
       : [];
     return page(
       res,
-      <Shell title="Help and support">
-        <h2>How do I get connected?</h2>
-        <p>
-          Sign in and verify your email. Open the <a href="/portal">demo portal</a> on the intended
-          device, connect to a simulated site and claim one coupon. Real coverage is pending a hardware
-          pilot.
-        </p>
-        <h2>Changed phone or private address?</h2>
-        <p>
-          Try reconnecting from the original device. Contact support for review. Claims cannot be moved.
-        </p>
-        <a href="/terms">Terms and privacy</a>
-        <h2>Get help</h2>
+      <Shell title="Help & Support" hideTitle>
+        <section className="support-page">
+          <header className="simple-page-header"><a href="/dashboard" aria-label="Back"><ArrowLeft /></a><h2>Help &amp; Support</h2><span /></header>
+          <h3>Chat</h3>
+          <div className="support-option-card"><span className="response-badge">Avg. response time: 1 min</span><a href="/coming-soon"><span className="support-icon chat"><MessageCircle /></span><span><strong>Support Chat</strong><small>Start a conversation on live chat</small></span></a><a href="/coming-soon"><span className="support-icon whatsapp"><MessageCircle /></span><span><strong>WhatsApp</strong><small>Start a conversation on WhatsApp</small></span></a></div>
+          <h3>Call</h3>
+          <div className="support-option-card support-contact"><span className="response-badge">Avg. response time: 2 min</span><strong>Eshiet Network Support</strong><a className="support-action" href="/coming-soon"><Phone /> Call</a></div>
+          <h3>Email</h3>
+          <div className="support-option-card support-contact"><span className="response-badge">Avg. response time: 12 hrs</span><strong>support@eshiet.network</strong><a className="support-action" href="mailto:support@eshiet.network"><Mail /> Email</a></div>
+          <h3>Support</h3>
+          <div className="support-portal-card"><BookOpen /><div><strong>Eshiet Support Portal</strong><p>Read articles and FAQs about payments, coupons and connecting your device.</p><a href="/coming-soon">Read now ›</a></div></div>
+          <h3 id="form">Contact support</h3>
         {u ? (
           <form className="form" method="post">
             <Fields csrf={req.cookies.eshiet_csrf} />
@@ -75,6 +75,7 @@ export function supportRoutes(app: App) {
             {r.reply ?? "Awaiting review"}
           </article>
         ))}
+        </section>
       </Shell>,
       "Support",
     );

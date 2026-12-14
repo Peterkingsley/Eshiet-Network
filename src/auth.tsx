@@ -17,6 +17,7 @@ import { sendPasswordReset, sendVerification } from "./email.js";
 import { page } from "./http.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ReactNode } from "react";
+import { ArrowLeft, Mail, Phone, ShieldCheck, LogOut, UserRound, House, Store } from "lucide-react";
 const registerSchema = z.object({
   full_name: z.string().trim().min(2).max(120),
   email: z.string().email().max(254),
@@ -300,11 +301,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       await sql`select consented from marketing_consents where user_id=${user.id} order by created_at desc limit 1`;
     return page(
       res,
-      shell(
-        "YOUR PROFILE",
-        user.full_name,
-        <Profile consented={!!latest?.consented} user={user} csrf={req.cookies.eshiet_csrf || ""} />,
-      ),
+      profileShell(<Profile consented={!!latest?.consented} user={user} csrf={req.cookies.eshiet_csrf || ""} />),
       "Profile",
     );
   });
@@ -435,29 +432,31 @@ function ResendVerificationForm() {
 }
 function Profile({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
   return (
-    <>
-      <a href="/dashboard">Dashboard</a>
-      <div className="profile-card">
-        <strong>{user.full_name}</strong>
-        <span>{user.normalized_email}</span>
-        <span>{user.phone_e164}</span>
-        <span>
-          {user.email_verified_at ? "Email verified" : "Email verification pending"} · {user.role}
-        </span>
+    <section className="profile-content">
+      <div className="profile-summary">
+        <div className="profile-avatar">{user.full_name.slice(0, 1).toUpperCase()}</div>
+        <div><h3>{user.full_name}</h3><p>{user.email_verified_at ? "Email verified" : "Email verification pending"} · {user.role}</p></div>
+        <ShieldCheck aria-hidden />
       </div>
-      <form className="form" method="post" action="/profile">
+      <h3 className="profile-section-title">Personal details</h3>
+      <form className="form profile-card" method="post" action="/profile">
         <input type="hidden" name="csrf" value={csrf} />
         <label>
-          Full name
+          <span><strong><UserRound /></strong> Full name</span>
           <input name="full_name" defaultValue={user.full_name} required />
         </label>
         <label>
-          Phone number
+          <span><strong><Mail /></strong> Email</span>
+          <input value={user.normalized_email} readOnly />
+        </label>
+        <label>
+          <span><strong><Phone /></strong> Phone number</span>
           <input type="tel" name="phone" defaultValue={user.phone_e164} required />
         </label>
         <button className="button">Save profile</button>
       </form>
-      <form method="post" action="/profile/marketing-consent" className="form">
+      <h3 className="profile-section-title">Preferences</h3>
+      <form method="post" action="/profile/marketing-consent" className="form profile-card">
         <input type="hidden" name="csrf" value={csrf} />
         <label>
           Marketing emails
@@ -470,12 +469,16 @@ function Profile({ user, csrf, consented }: { user: AuthUser; csrf: string; cons
           Save preferences
         </button>
       </form>
-      <form method="post" action="/logout">
+      <form method="post" action="/logout" className="profile-logout">
         <input type="hidden" name="csrf" value={csrf} />
         <button className="button outline" type="submit">
-          Log out
+          <LogOut /> Log out
         </button>
       </form>
-    </>
+    </section>
   );
+}
+
+function profileShell(content: ReactNode) {
+  return <main className="account profile-screen"><div className="profile-wrap"><header className="simple-page-header"><a href="/dashboard" aria-label="Back"><ArrowLeft /></a><h2>Profile</h2><span /></header>{content}<nav className="dock" aria-label="Account"><a href="/dashboard"><House />Home</a><a href="/marketplace"><Store />Marketplace</a><a href="/profile" aria-current="page"><UserRound />Profile</a></nav></div></main>;
 }

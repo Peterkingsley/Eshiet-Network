@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import postgres from "postgres";
 
 const db = new URL(process.env.DATABASE_URL);
@@ -12,9 +13,10 @@ assert(
 );
 const root = postgres(db.href, { max: 1 });
 const name = `eshiet_test_${randomBytes(10).toString("hex")}`;
+const tsx = resolve("node_modules", "tsx", "dist", "cli.mjs");
 db.pathname = `/${name}`;
 const run = (...args) =>
-  execFileSync("tsx", args, {
+  execFileSync(process.execPath, [tsx, ...args], {
     stdio: "inherit",
     env: {
       ...process.env,

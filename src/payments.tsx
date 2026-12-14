@@ -48,15 +48,15 @@ export function registerPaymentRoutes(app: App) {
                 {p.days === 1 ? "24 hours" : `${p.days} days`} · {p.coupons} coupon
                 {p.coupons > 1 ? "s" : ""}
                 <br />
-                Up to {p.mbps} Mbps shared
+                Unlimited data access
               </p>
               <form method="post" className="form">
                 <Fields csrf={req.cookies.eshiet_csrf} />
                 <input type="hidden" name="planId" value={p.id} />
                 <input type="hidden" name="version" value={p.version} />
-                <button className="button" formAction="/orders/kora">
-                  Pay with Kora
-                </button>
+                <a className="button" href={`/wallet?plan=${p.id}`}>
+                  Fund wallet
+                </a>
                 <button className="button outline" formAction="/orders/wallet">
                   Pay with wallet
                 </button>
@@ -112,7 +112,7 @@ export function registerPaymentRoutes(app: App) {
                   max={(config.TOPUP_MAX ?? 1e9) / 100}
                   step="0.01"
                   required
-                  placeholder="700"
+                placeholder="700"
                 />
               </label>
               <input type="hidden" name="fee" value={config.TOPUP_FEE ?? 0} />
