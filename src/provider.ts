@@ -45,8 +45,19 @@ async function request(path: string, payload?: unknown) {
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  check(response.ok, "Checkout provider unavailable.", 502);
-  return z.object({ status: z.literal(true), data: z.unknown() }).parse(await response.json()).data;
+  const body = await response.text();
+  if (!response.ok) {
+    let detail = "unknown provider error";
+    try {
+      const parsed = JSON.parse(body) as { message?: string; error?: string };
+      detail = parsed.message ?? parsed.error ?? detail;
+    } catch {
+      detail = body.slice(0, 180) || detail;
+    }
+    console.error(`[kora] ${response.status} ${path}: ${detail}`);
+    throw new Error(`Checkout provider returned ${response.status}: ${detail}`);
+  }
+  return z.object({ status: z.literal(true), data: z.unknown() }).parse(JSON.parse(body)).data;
 }
 export async function initialize(reference: string, amount: number, email: string, name: string) {
   check(provider === "kora" && amount % 100 === 0, "Hosted sandbox requires whole naira.");
