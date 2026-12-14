@@ -15,7 +15,7 @@
   "start": "node dist/src/server.js",
   "lint": "biome lint src tests",
   "format": "biome format --write src tests public/*.css public/*.js",
-  "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+  "test": "NODE_ENV=test tsx --test --test-concurrency=1 tests/*.test.ts",
   "check": "npm run lint && npm run build && npm test"
  },
  "dependencies": {

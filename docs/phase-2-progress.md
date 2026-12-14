@@ -9,6 +9,12 @@
 - Login, logout, password reset request, single-use reset token and password update.
 - Protected customer dashboard and profile page.
 - Same-origin checks on all browser mutations, bounded request bodies, rate limits and security headers.
+- Per-session CSRF tokens are checked on authenticated state-changing forms.
+- Resend adapter sends verification and reset messages when production credentials are configured. Local mode logs a sandbox message and exposes a local-only link.
+- Resend verification is available at `/resend-verification` with a generic response for unknown addresses.
+- Verified-email policy is explicit. Registration, login, profile, recovery and support access may proceed while unverified. Purchases, wallet funding, coupon redemption and other entitlement mutations must call `requireVerified`.
+- Support and admin staff can review account status and suspend or restore accounts. Suspension revokes all active sessions.
+- Automated tests cover cross-account access, logout revocation, verification replay, CSRF rejection, marketing withdrawal, and auth rate limiting.
 - Mobile-friendly account and dashboard shells. Marketplace remains a coming-soon destination.
 
 ## Verification
@@ -21,6 +27,5 @@
 
 ## Known limitations
 
-- Resend delivery is still a sandbox placeholder. Local verification and reset links are shown only when `APP_MODE=local`.
-- Password reset and registration forms rely on the existing same-origin request check. A per-session CSRF token is stored and ready for use by subsequent state-changing authenticated forms.
+- The production Resend sender identity and API key still require deployment configuration.
 - Account actions are ready for subscription and wallet authorization in Phase 3. No payment or entitlement access is granted by Phase 2.

@@ -27,6 +27,7 @@ export function page(reply: FastifyReply, body: ReactNode, title = "Community Wi
   );
 }
 export function server() {
+  const authAttempts = new Map<string, { started: number; count: number }>();
   const app = Fastify({
     logger:
       process.env.NODE_ENV === "test"
@@ -42,10 +43,17 @@ export function server() {
   });
   app.register(formbody);
   app.register(cookie);
-  app.register(rateLimit, { max: 240, timeWindow: 60000 });
+  app.register(rateLimit, { max: 100, timeWindow: 60000 });
   app.register(assets, { root: resolve("public"), prefix: "/assets/" });
   app.addHook("onRequest", async (req, res) => {
     res.header("Cache-Control", "no-store");
+    if (req.method === "POST" && /^\/(login|register|forgot-password|resend-verification)$/.test(req.url.split("?")[0])) {
+      const key = `${req.ip}:${req.url.split("?")[0]}`;
+      const now = Date.now();
+      const current = authAttempts.get(key);
+      if (!current || now - current.started >= 60_000) authAttempts.set(key, { started: now, count: 1 });
+      else { current.count += 1; if (current.count > 100) throw new Problem("Please try again later.", 429); }
+    }
     if (!["GET", "HEAD"].includes(req.method) && !req.url.startsWith("/api/v1/webhooks/")) {
       check(req.headers.origin === config.ORIGIN, "Untrusted request origin", 403);
     }
