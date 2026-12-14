@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { check, config, sign, matches, hash, sql } from "./core.js";
 export const provider = config.PAYMENT_PROVIDER;
-const testKey = process.env.KORA_SECRET_KEY;
+const secretKey = process.env.KORA_SECRET_KEY;
 if (
   provider === "kora" &&
-  (!testKey?.startsWith("sk_test_") || !config.KORA_MERCHANT_ID || !config.ORIGIN.startsWith("https://"))
+  (!secretKey?.match(/^sk_(test|live)_/) || !config.KORA_MERCHANT_ID || !config.ORIGIN.startsWith("https://"))
 )
-  throw Error("Kora sandbox requires a test key, merchant identifier and HTTPS");
-const key = provider === "mock" ? config.WEBHOOK_KEY : (testKey ?? "");
+  throw Error("Kora requires a valid test/live secret key, merchant identifier and HTTPS origin");
+const key = provider === "mock" ? config.WEBHOOK_KEY : (secretKey ?? "");
 const merchant = provider === "mock" ? "eshiet-demo" : (config.KORA_MERCHANT_ID ?? "");
 export function kobo(raw: string | number) {
   const value = String(raw);

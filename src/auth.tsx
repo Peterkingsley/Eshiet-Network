@@ -85,8 +85,10 @@ export function registerAuthRoutes(app: import("./http.js").App) {
     const data = registerSchema.parse(form(req));
     const email = normalizeEmail(data.email),
       phone = normalizePhone(data.phone);
-    const existing = await sql`select id from users where normalized_email=${email}`;
-    check(!existing.length, "An account with this email already exists.", 409);
+    const [existing] = await sql<{ id: string; email_verified_at: string | null }[]>`select id,email_verified_at from users where normalized_email=${email}`;
+    if (existing) {
+      check(false, "This email already exists.", 409);
+    }
     const userId = randomUUID();
     const password = await passwordHash(data.password);
     const raw = token();
@@ -97,7 +99,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
         await tx`insert into marketing_consents(user_id,consented,source,notice_version) values(${userId},true,'registration','v1')`;
     });
     const link = `/verify-email?token=${raw}`;
-    await sendVerification(email, link);
+    await sendVerification(email, link, data.full_name);
     return page(
       res,
       shell(
@@ -107,7 +109,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
           <p>
             We sent a verification link to <strong>{email}</strong>.
           </p>
-          {process.env.APP_MODE === "local" && (
+          {!process.env.RESEND_API_KEY && (
             <p className="sandbox-note">
               Local sandbox link <a href={link}>Verify this account</a>.
             </p>
@@ -164,10 +166,10 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       "Verified",
     );
   });
-  app.get("/resend-verification", async (_: any, res: FastifyReply) =>
+  app.get("/resend-verification", async (req: any, res: FastifyReply) =>
     page(
       res,
-      shell("VERIFICATION", "Send a new verification link.", <ResendVerificationForm />),
+      shell("VERIFICATION", "Send a new verification link.", <ResendVerificationForm email={typeof req.query?.email === "string" ? req.query.email : ""} />),
       "Resend verification",
     ),
   );
@@ -181,7 +183,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       const raw = token();
       await sql`insert into email_verification_tokens(user_id,token_hash,expires_at) values(${user.id},${hash(raw)},now()+interval '24 hours')`;
       link = `/verify-email?token=${raw}`;
-      await sendVerification(email, link);
+      await sendVerification(email, link, "there");
     }
     return page(
       res,
@@ -190,7 +192,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
         "Check your email.",
         <>
           <p>If the account exists and still needs verification, a new link has been sent.</p>
-          {link && process.env.APP_MODE === "local" && (
+          {link && !process.env.RESEND_API_KEY && (
             <p className="sandbox-note">
               <a href={link}>Open local verification link</a>
             </p>
@@ -206,13 +208,27 @@ export function registerAuthRoutes(app: import("./http.js").App) {
   app.post("/login", async (req: FastifyRequest, res: FastifyReply) => {
     const data = loginSchema.parse(form(req));
     const [user] = await sql<
-      { id: string; password_hash: string }[]
-    >`select id,password_hash from users where status='active' and normalized_email=${normalizeEmail(data.email)}`;
+      { id: string; password_hash: string; email_verified_at: string | null }[]
+    >`select id,password_hash,email_verified_at from users where status='active' and normalized_email=${normalizeEmail(data.email)}`;
     check(
       user && (await passwordMatches(data.password, user.password_hash)),
       "Email or password is incorrect.",
       401,
     );
+    if (!user.email_verified_at) {
+      return page(
+        res,
+        shell(
+          "VERIFICATION REQUIRED",
+          "Check your email before logging in.",
+          <>
+            <p>We need to verify your email address before opening your account.</p>
+            <p><a className="button" href={`/resend-verification?email=${encodeURIComponent(data.email)}`}>Resend verification email</a></p>
+          </>,
+        ),
+        "Verify email",
+      );
+    }
     const auth = await createSession(user.id);
     setAuth(res, auth);
     return res.redirect((req.query as { next?: string }).next === "portal" ? "/portal" : "/dashboard");
@@ -414,12 +430,12 @@ function ResetForm({ value }: { value: string }) {
     </form>
   );
 }
-function ResendVerificationForm() {
+function ResendVerificationForm({ email = "" }: { email?: string }) {
   return (
     <form method="post" className="form">
       <label>
         Email
-        <input name="email" type="email" required autoComplete="email" />
+        <input name="email" type="email" required autoComplete="email" defaultValue={email} />
       </label>
       <button className="button" type="submit">
         Send link <span>↗</span>

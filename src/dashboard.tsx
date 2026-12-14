@@ -45,7 +45,7 @@ export function dashboardRoutes(app: App) {
             <a href="/notifications" aria-label="Notifications"><Bell aria-hidden /></a><a href="/support" aria-label="Support"><Headset aria-hidden /></a><a href="/profile" aria-label="Profile"><UserRound aria-hidden /></a>
           </header>
           <section className="reference-banners" aria-label="Promotions">
-            <a className="reference-banner banner-one" href="/buy"><small>ESHiet NETWORK</small><b>Stay connected.<br />Choose your plan.</b><span>View plans →</span></a>
+            <a className="reference-banner banner-one" href="/buy"><small>ESHiet NETWORK</small><b>Stay connected.<br />Choose your plan.</b><span>View plans</span></a>
             <a className="reference-banner banner-two" href="/wallet"><small>WALLET SANDBOX</small><b>Fund your wallet<br />in seconds.</b><span>Open wallet →</span></a>
             <a className="reference-banner banner-three" href="/portal"><small>COMMUNITY WI-FI</small><b>Claim access<br />on your device.</b><span>Open portal →</span></a>
           </section>

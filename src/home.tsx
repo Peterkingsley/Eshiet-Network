@@ -4,6 +4,7 @@ import { money } from "./core.js";
 export function Home({ offers }: { offers: Plan[] }) {
   return (
     <>
+      <div className="landing-utility"><div><a href="/">Personal</a><a href="#plans">Plans</a><a href="#how">How it works</a><a href="/support">Support</a></div></div>
       <header className="topbar">
         <a className="brand" href="/" aria-label="Eshiet Network home">
           <span className="mark">
@@ -25,7 +26,7 @@ export function Home({ offers }: { offers: Plan[] }) {
           </a>
         </nav>
       </header>
-      <main>
+      <main className="landing">
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow">COMMUNITY WI-FI, BUILT AROUND YOU</p>
@@ -40,7 +41,7 @@ export function Home({ offers }: { offers: Plan[] }) {
             </p>
             <div className="actions">
               <a className="button" href="#plans">
-                View plans <span>↗</span>
+                View plans
               </a>
               <a className="text-link" href="#how">
                 See how it works <span>→</span>
@@ -54,6 +55,7 @@ export function Home({ offers }: { offers: Plan[] }) {
             </div>
           </div>
           <div className="hero-art">
+            <img src="/assets/images/hero-family.png" alt="A family enjoying connected internet at home" />
             <div className="orb orb-one" />
             <div className="orb orb-two" />
             <div className="signal">◌</div>
@@ -76,6 +78,34 @@ export function Home({ offers }: { offers: Plan[] }) {
           <span>NO HIDDEN SURPRISES</span>
           <b>•</b>
           <span>COMMUNITY FIRST</span>
+        </section>
+        <section className="landing-cards" aria-label="Eshiet Network highlights">
+          <article className="landing-card landing-card-copy">
+            <span className="card-kicker">WHO WE ARE</span>
+            <h2>Simple, dependable internet for everyday life.</h2>
+            <p>One place to choose a plan, fund your wallet and stay connected.</p>
+            <a href="#how" aria-label="Learn how Eshiet Network works">↗</a>
+          </article>
+          <article className="landing-card landing-card-image">
+            <img src="/assets/images/family-connectivity.png" alt="Family enjoying connected internet" />
+            <div><span className="card-kicker">COMMUNITY FIRST</span><h2>Connection that keeps everyone moving.</h2></div>
+          </article>
+          <article className="landing-card landing-card-copy">
+            <span className="card-kicker">BUILT FOR YOU</span>
+            <h2>Access that fits your home, work and study.</h2>
+            <p>Choose the access that works for your day and manage it from your dashboard.</p>
+            <a href="#plans" aria-label="View available plans">↗</a>
+          </article>
+        </section>
+        <section className="landing-services">
+          <p className="eyebrow">OUR SERVICES</p>
+          <h2>Everything you need to<br /><em>get online.</em></h2>
+          <div className="landing-service-grid">
+            <article><img src="/assets/images/router-product.png" alt="Eshiet connectivity device" /><b>Reliable access</b><span>Connect your home with dependable community Wi-Fi.</span></article>
+            <article><img src="/assets/images/study-work.png" alt="People working online" /><b>Work and study</b><span>Keep the moments that matter moving without interruption.</span></article>
+            <article><img src="/assets/images/benefits-home.png" alt="Connected home" /><b>Made for everyday life</b><span>Clear plans, simple payments and support when you need it.</span></article>
+            <article><img src="/assets/images/coverage-community.png" alt="Connected community" /><b>Community coverage</b><span>Growing access for the people and places around you.</span></article>
+          </div>
         </section>
         <section className="section" id="how">
           <div className="section-heading">
