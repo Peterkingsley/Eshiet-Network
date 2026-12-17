@@ -1,4 +1,4 @@
-import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, Gift, CircleHelp, MoreHorizontal, PlayCircle, UserRound, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, Gift, CircleHelp, MoreHorizontal, UserRound, House, Store, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
@@ -40,31 +40,28 @@ export function dashboardRoutes(app: App) {
         </div>
         <section className="reference-dashboard" aria-label="Eshiet Network home">
           <header className="reference-profile">
-            <div className="reference-avatar">{u.full_name.slice(0, 1).toUpperCase()}</div>
-            <div><strong>Hello, {u.full_name.split(" ")[0]}</strong><small>{u.phone_e164}</small></div>
-            <a href="/notifications" aria-label="Notifications"><Bell aria-hidden /></a><a href="/support" aria-label="Support"><Headset aria-hidden /></a><a href="/profile" aria-label="Profile"><UserRound aria-hidden /></a>
+            <a className="reference-avatar" href="/profile" aria-label="Open profile">{u.full_name.slice(0, 1).toUpperCase()}</a>
+            <div><strong>Hello, {u.full_name.split(" ")[0]}</strong></div>
+            <a href="/notifications" aria-label="Notifications"><Bell aria-hidden /></a><a href="/support" aria-label="Support"><Headset aria-hidden /></a>
           </header>
-          <section className="reference-banners" aria-label="Promotions">
+          <section className="reference-banners" data-carousel aria-label="Promotions">
             <a className="reference-banner banner-one" href="/buy"><small>ESHiet NETWORK</small><b>Stay connected.<br />Choose your plan.</b><span>View plans</span></a>
             <a className="reference-banner banner-two" href="/wallet"><small>WALLET SANDBOX</small><b>Fund your wallet<br />in seconds.</b><span>Open wallet →</span></a>
             <a className="reference-banner banner-three" href="/portal"><small>COMMUNITY WI-FI</small><b>Claim access<br />on your device.</b><span>Open portal →</span></a>
           </section>
           <div className="reference-dots"><span className="sr-only">Banner 1 of 3</span><b /><i /><i /></div>
-          <div className="reference-balance"><span>Wallet balance</span><strong>{money(wallet.balance)}</strong><a href="/wallet"><RefreshCw size={18} aria-hidden /></a></div>
-          <div className="reference-services-heading"><b>Services</b><a href="/dashboard#services">Edit</a></div>
-          <div id="services" className="reference-services">
-            {([["Claim coupon", "/portal", Ticket], ["My devices", "/devices", Wifi], ["History", "/history", Layers], ["Support", "/support", Headset], ["Plans", "/buy", Gift], ["Wallet", "/wallet", Wallet], ["Profile", "/profile", UserRound], ["More", "/coming-soon", MoreHorizontal]] as const).map(([label, href, Icon]) => <a href={href} key={label}><span><Icon /></span><b>{label}</b></a>)}
-          </div>
-          <div className="reference-heading"><i /> <h2>Marketplace</h2> <i /></div>
+          <div className="reference-balance"><span>Wallet balance</span><strong>{money(wallet.balance)}</strong><button type="button" data-refresh aria-label="Refresh wallet balance"><RefreshCw size={18} aria-hidden /></button></div>
+          <div id="marketplace" className="reference-heading"><i /> <h2>Marketplace</h2> <i /></div>
           <div className="reference-tabs"><b>Hot</b><span>Plans</span><span>Fun</span><span>Finance</span></div>
           <div className="reference-marketplace">
+            {([["Claim coupon", "/portal", Ticket], ["My devices", "/devices", Wifi], ["History", "/history", Layers], ["Support", "/support", Headset], ["Plans", "/buy", Gift], ["Wallet", "/wallet", Wallet], ["Profile", "/profile", UserRound], ["More", "/coming-soon", MoreHorizontal]] as const).map(([label, href, Icon]) => <a className="market-service" href={href} key={label}><span className="market-icon market-service-icon"><Icon /></span><b>{label}</b><small>Open</small></a>)}
             {[
               ["Daily plan", "₦700", "/buy"], ["Weekly plan", "₦3,500", "/buy"], ["Monthly plan", "₦10,000", "/buy"], ["Wallet", "Fund", "/wallet"],
               ["My devices", "Access", "/devices"], ["Support", "Help", "/support"], ["Marketplace", "Soon", "/marketplace"], ["Profile", "Account", "/profile"],
             ].map(([label, meta, href], index) => <a href={href} key={label}><span className={`market-icon market-icon-${index + 1}`}>{index < 3 ? <Wifi /> : index === 3 ? <Wallet /> : index === 5 ? <CircleHelp /> : index === 7 ? <UserRound /> : <Gift />}</span><b>{label}</b><small>{meta}</small></a>)}
           </div>
           <div className="reference-fab"><a href="/buy" aria-label="Quick actions"><MoreHorizontal size={27} /></a></div>
-          <nav className="reference-bottom-nav" aria-label="Mobile navigation"><a className="active" href="/dashboard"><span><Wifi /></span>Home</a><a href="/coming-soon"><span><PlayCircle /></span>Play</a><a href="/support"><span><CircleHelp /></span>Help</a><a href="/profile"><span><MoreHorizontal /></span>More</a></nav>
+          <nav className="reference-bottom-nav" aria-label="Mobile navigation"><a className="active" href="/dashboard"><span><House /></span>Home</a><a href="/dashboard#marketplace"><span><Store /></span>Marketplace</a><a href="/profile"><span><UserRound /></span>Profile</a></nav>
         </section>
         <section className="ribbon">
           <div>

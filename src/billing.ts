@@ -93,7 +93,7 @@ export async function checkout(u: AuthUser, input: Intent) {
         return { reference: null };
       }
     }
-    check(provider !== "kora" || total % 100 === 0, "Kora sandbox requires whole naira.");
+    check(provider !== "kora" || total % 100 === 0, "Kora payments require whole naira amounts.");
     await tx`insert into payments(order_id,wallet_topup_id,provider,provider_reference,status,amount_minor)
  values(${input.kind === "topup" ? null : id},${input.kind === "topup" ? id : null},${provider},${reference},'pending',${total})`;
     return { reference, total };

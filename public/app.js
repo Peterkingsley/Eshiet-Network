@@ -38,3 +38,18 @@ const updateCountdowns = () => {
 };
 updateCountdowns();
 if (document.querySelector("[data-countdown]")) window.setInterval(updateCountdowns, 1000);
+const carousel = document.querySelector("[data-carousel]");
+if (carousel) {
+  const slides = Array.from(carousel.children);
+  let slide = 0;
+  window.setInterval(() => {
+    slide = (slide + 1) % slides.length;
+    carousel.scrollTo({ left: slides[slide].offsetLeft - carousel.offsetLeft, behavior: "smooth" });
+  }, 5000);
+}
+for (const button of document.querySelectorAll("[data-refresh]")) {
+  button.addEventListener("click", () => {
+    button.classList.add("is-refreshing");
+    window.location.reload();
+  });
+}

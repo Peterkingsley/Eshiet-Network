@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { check, config, sign, matches, hash, sql } from "./core.js";
 export const provider = config.PAYMENT_PROVIDER;
-const secretKey = process.env.KORA_SECRET_KEY;
+// Normalize common Render/.env copy formatting issues before sending the key.
+const secretKey = process.env.KORA_SECRET_KEY?.trim().replace(/^KORA_SECRET_KEY\s*=\s*/, "");
 if (
   provider === "kora" &&
   (!secretKey?.match(/^sk_(test|live)_/) || !config.KORA_MERCHANT_ID || !config.ORIGIN.startsWith("https://"))
@@ -42,7 +43,7 @@ async function request(path: string, payload?: unknown) {
     method: payload ? "POST" : "GET",
     redirect: "error",
     signal: AbortSignal.timeout(10000),
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { Accept: "application/json", Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   const body = await response.text();
