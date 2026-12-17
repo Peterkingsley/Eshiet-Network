@@ -24,16 +24,29 @@ export function dashboardRoutes(app: App) {
   app.get("/dashboard", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
-    const [wallet, subs, coupons, offers] = await Promise.all([
+    const [wallet, subs, coupons, offers, payments] = await Promise.all([
       walletFor(u.id),
       subscriptions(u.id),
       purchased(u.id),
       plans(),
+      history(u.id),
     ]);
     const active = subs.find((s) => s.state === "active");
     return page(
       res,
       <Shell title={`Hello, ${u.full_name.split(" ")[0]}.`} active="Home">
+        <section className="mobile-home" aria-label="Eshiet Network mobile home">
+          <header className="mobile-home-header"><a className="mobile-brand" href="/dashboard"><span className="mobile-brand-mark">✦</span><strong>Eshiet</strong></a><div><a href="/notifications" aria-label="Notifications"><Bell /></a><a href="/profile" aria-label="Profile"><UserRound /></a></div></header>
+          <div className="mobile-balance-heading"><span>Wallet balance</span><a href="/wallet">Fund wallet <span>›</span></a></div>
+          <strong className="mobile-balance">{money(wallet.balance)}</strong>
+          <div className="mobile-feature-cards">
+            <a href="/buy"><span>◌</span><b>Daily plan</b><strong>₦700</strong></a>
+            <a href="/buy"><span>◉</span><b>Weekly plan</b><strong>₦3,500</strong></a>
+            <a href="/buy"><span>◒</span><b>Monthly plan</b><strong>₦10,000</strong></a>
+          </div>
+          <div className="mobile-action-strip"><a href="/portal"><span>⌁</span>Claim coupon</a><a href="/wallet"><span>＋</span>Fund wallet</a><a href="/devices"><span>↓</span>Devices</a><a href="/support"><span>•••</span>More</a></div>
+          <section className="mobile-transactions"><header><h2>Recent activity</h2><a href="/history">View all ›</a></header>{payments.length ? payments.slice(0, 4).map((p) => <a className="mobile-transaction" href={`/payments/${p.provider_reference}`} key={p.provider_reference}><span className="mobile-transaction-icon">{p.status === "succeeded" ? "↗" : "•"}</span><span><b>{p.label}</b><small>{p.label === "Wallet funding" ? "Wallet funding" : "Subscription payment"}</small></span><strong>{p.status === "succeeded" && p.label === "Wallet funding" ? "+" : "-"}{money(Number(p.amount_minor))}</strong></a>) : <p className="mobile-empty">No transactions yet.</p>}</section>
+        </section>
         <div className="dashboard-top-actions">
           <a href="/notifications" aria-label="Notifications"><Bell size={21} /></a>
           <a href="/support" aria-label="Support"><Headset size={21} /></a>

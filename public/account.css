@@ -392,6 +392,41 @@ textarea {
 @media (max-width: 680px) { .notification-page, .support-page { width: 100%; max-width: 100%; padding: 0 18px 100px; } .simple-page-header { padding-top: 10px; padding-bottom: 30px; } .simple-page-header h2 { font-size: 22px; font-weight: 600; } .notification-empty { min-height: 300px; border-radius: 20px; } .notification-list article { min-height: 116px; padding: 18px; border-radius: 22px; } .notification-list strong { font-size: 17px; font-weight: 600; } .notification-list p { font-size: 13px; } .support-page > h3 { font-size: 16px; margin-top: 20px; } .support-option-card, .support-portal-card { padding: 20px 18px; border-radius: 20px; } .support-contact { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; } .support-contact > strong { font-size: 15px; } .support-action { padding: 10px 12px; font-size: 13px; } .support-portal-card strong { font-size: 18px; font-weight: 600; } }
 .reference-dashboard { display: none; }
 .dashboard-top-actions { position: absolute; top: 20px; right: 0; display: flex; align-items: center; gap: 18px; margin: 0; }
+.mobile-home { display: none; }
+@media (max-width: 680px) {
+  .mobile-home { display: block; min-height: calc(100vh - 88px); background: #fff; color: #17191d; padding: 20px 18px 110px; }
+  .mobile-home-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px; }
+  .mobile-brand { display: flex; align-items: center; gap: 8px; color: #17191d; font-size: 21px; letter-spacing: -.04em; }
+  .mobile-brand-mark { color: #ffcc23; font-size: 28px; }
+  .mobile-home-header > div { display: flex; gap: 14px; }
+  .mobile-home-header a { color: #17191d; }
+  .mobile-home-header svg { width: 21px; height: 21px; }
+  .mobile-balance-heading { display: flex; justify-content: space-between; align-items: center; color: #777b84; font-size: 15px; }
+  .mobile-balance-heading a { background: #dce5ff; color: #5369c9; border-radius: 20px; padding: 9px 13px; font-size: 13px; }
+  .mobile-balance-heading a span { font-size: 18px; margin-left: 4px; }
+  .mobile-balance { display: block; font-size: 44px; letter-spacing: -.06em; margin: 8px 0 28px; }
+  .mobile-feature-cards { display: grid; grid-template-columns: 1fr 1fr 76px; gap: 10px; overflow: hidden; margin-bottom: 20px; }
+  .mobile-feature-cards a { min-height: 148px; padding: 16px 14px; background: #f5f5f6; border-radius: 20px; color: #60636a; display: flex; flex-direction: column; justify-content: space-between; }
+  .mobile-feature-cards a:last-child { background: #f1f1f3; }
+  .mobile-feature-cards span { color: #ffcc23; font-size: 23px; }
+  .mobile-feature-cards b { font-size: 13px; font-weight: 500; }
+  .mobile-feature-cards strong { color: #1b1d22; font-size: 20px; }
+  .mobile-action-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; background: #17191d; padding: 12px 8px; border-radius: 16px; margin: 0 -2px 30px; }
+  .mobile-action-strip a { color: #fff; text-align: center; font-size: 10px; display: grid; gap: 4px; justify-items: center; }
+  .mobile-action-strip span { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #777b84; border-radius: 50%; color: #ffcc23; font-size: 17px; }
+  .mobile-transactions { border-radius: 22px 22px 0 0; background: #fff; }
+  .mobile-transactions header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .mobile-transactions h2 { font-size: 20px; margin: 0; letter-spacing: -.04em; }
+  .mobile-transactions header a { color: #777b84; font-size: 12px; }
+  .mobile-transaction { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #ececef; color: #17191d; }
+  .mobile-transaction-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: #f0f0f2; color: #ffcc23; }
+  .mobile-transaction span:nth-child(2) { display: grid; gap: 3px; }
+  .mobile-transaction b { font-size: 14px; font-weight: 600; }
+  .mobile-transaction small { color: #8a8d94; font-size: 11px; }
+  .mobile-transaction > strong { font-size: 13px; font-weight: 600; }
+  .mobile-empty { color: #888b92; font-size: 13px; }
+  .account > .wrap > .reference-dashboard { display: none !important; }
+}
 .dashboard-top-actions a { display: inline-flex; align-items: center; gap: 7px; color: #fff !important; font-size: 12px; }
 .dashboard-top-actions a:hover { color: var(--gold) !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
