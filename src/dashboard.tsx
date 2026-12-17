@@ -1,4 +1,4 @@
-import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, MoreHorizontal, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, MoreHorizontal, UserRound, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
