@@ -1,4 +1,4 @@
-import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, Gift, CircleHelp, MoreHorizontal, UserRound, House, Store, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, MoreHorizontal, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
@@ -54,14 +54,18 @@ export function dashboardRoutes(app: App) {
           <div id="marketplace" className="reference-heading"><i /> <h2>Marketplace</h2> <i /></div>
           <div className="reference-tabs"><b>Hot</b><span>Plans</span><span>Fun</span><span>Finance</span></div>
           <div className="reference-marketplace">
-            {([["Claim coupon", "/portal", Ticket], ["My devices", "/devices", Wifi], ["History", "/history", Layers], ["Support", "/support", Headset], ["Plans", "/buy", Gift], ["Wallet", "/wallet", Wallet], ["Profile", "/profile", UserRound], ["More", "/coming-soon", MoreHorizontal]] as const).map(([label, href, Icon]) => <a className="market-service" href={href} key={label}><span className="market-icon market-service-icon"><Icon /></span><b>{label}</b><small>Open</small></a>)}
-            {[
+            <a href="/portal"><span className="market-icon market-icon-1"><Ticket /></span><b>Claim coupon</b><small>Open</small></a>
+            <a href="/devices"><span className="market-icon market-icon-2"><Wifi /></span><b>My devices</b><small>Open</small></a>
+            <a href="/history"><span className="market-icon market-icon-3"><Layers /></span><b>History</b><small>Open</small></a>
+            <a href="/buy"><span className="market-icon market-icon-4"><Wifi /></span><b>Daily plan</b><small>₦700</small></a>
+            <a href="/buy"><span className="market-icon market-icon-5"><Wifi /></span><b>Weekly plan</b><small>₦3,500</small></a>
+            <a href="/buy"><span className="market-icon market-icon-6"><Wifi /></span><b>Monthly plan</b><small>₦10,000</small></a>
+            {/* [
               ["Daily plan", "₦700", "/buy"], ["Weekly plan", "₦3,500", "/buy"], ["Monthly plan", "₦10,000", "/buy"], ["Wallet", "Fund", "/wallet"],
               ["My devices", "Access", "/devices"], ["Support", "Help", "/support"], ["Marketplace", "Soon", "/marketplace"], ["Profile", "Account", "/profile"],
-            ].map(([label, meta, href], index) => <a href={href} key={label}><span className={`market-icon market-icon-${index + 1}`}>{index < 3 ? <Wifi /> : index === 3 ? <Wallet /> : index === 5 ? <CircleHelp /> : index === 7 ? <UserRound /> : <Gift />}</span><b>{label}</b><small>{meta}</small></a>)}
+            */}
           </div>
           <div className="reference-fab"><a href="/buy" aria-label="Quick actions"><MoreHorizontal size={27} /></a></div>
-          <nav className="reference-bottom-nav" aria-label="Mobile navigation"><a className="active" href="/dashboard"><span><House /></span>Home</a><a href="/dashboard#marketplace"><span><Store /></span>Marketplace</a><a href="/profile"><span><UserRound /></span>Profile</a></nav>
         </section>
         <section className="ribbon">
           <div>

@@ -349,6 +349,10 @@ textarea {
 .notification-icon svg { width: 30px; height: 30px; }
 .notification-list strong { display: block; font-size: 21px; }
 .notification-list p { margin: 6px 0 0; color: #aeb8c9; font-size: 16px; line-height: 1.5; }
+.notification-empty { min-height: 360px; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 28px; color: #aeb8c9; text-align: center; background: #162235; border-radius: 24px; }
+.notification-empty svg { width: 42px; height: 42px; color: #ffcc23; margin-bottom: 8px; }
+.notification-empty strong { color: #fff; font-size: 18px; font-weight: 600; }
+.notification-empty p { max-width: 280px; margin: 0; line-height: 1.5; }
 .support-page > h3 { color: #aeb8c9; font-size: 18px; font-weight: 500; margin: 24px 0 12px; }
 .support-option-card, .support-portal-card { position: relative; padding: 32px 40px; background: #162235; border: 0; border-radius: 26px; margin: 0; }
 .response-badge { display: inline-block; padding: 8px 14px; border-radius: 7px; background: #1d2d48; color: #fff; font-weight: 800; margin-bottom: 25px; }
@@ -385,7 +389,7 @@ textarea {
 .profile-logout { margin-top: 6px; }
 .profile-logout .button { width: 100%; }
 @media (max-width: 680px) { .profile-wrap { width: 100%; padding: 0 18px 100px; } .profile-summary { padding: 18px; } .profile-card { padding: 20px; } }
-@media (max-width: 680px) { .notification-page, .support-page { padding: 0 18px 100px; } .simple-page-header { padding-top: 10px; padding-bottom: 40px; } .notification-list article { min-height: 116px; padding: 18px; border-radius: 22px; } .notification-list strong { font-size: 17px; } .notification-list p { font-size: 13px; } .support-option-card, .support-portal-card { padding: 25px 24px; border-radius: 22px; } .support-contact > strong { font-size: 17px; } .support-action { padding: 11px 14px; } }
+@media (max-width: 680px) { .notification-page, .support-page { width: 100%; max-width: 100%; padding: 0 18px 100px; } .simple-page-header { padding-top: 10px; padding-bottom: 30px; } .simple-page-header h2 { font-size: 22px; font-weight: 600; } .notification-empty { min-height: 300px; border-radius: 20px; } .notification-list article { min-height: 116px; padding: 18px; border-radius: 22px; } .notification-list strong { font-size: 17px; font-weight: 600; } .notification-list p { font-size: 13px; } .support-page > h3 { font-size: 16px; margin-top: 20px; } .support-option-card, .support-portal-card { padding: 20px 18px; border-radius: 20px; } .support-contact { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; } .support-contact > strong { font-size: 15px; } .support-action { padding: 10px 12px; font-size: 13px; } .support-portal-card strong { font-size: 18px; font-weight: 600; } }
 .reference-dashboard { display: none; }
 .dashboard-top-actions { position: absolute; top: 20px; right: 0; display: flex; align-items: center; gap: 18px; margin: 0; }
 .dashboard-top-actions a { display: inline-flex; align-items: center; gap: 7px; color: #fff !important; font-size: 12px; }
@@ -428,9 +432,11 @@ html {
   }
 }
 @media (max-width: 680px) {
+  .account .dock { z-index: 1000; display: grid !important; visibility: visible !important; opacity: 1 !important; }
   .dashboard-top-actions { display: none; }
   .account .wrap { width: 100%; padding: 0 0 94px; }
   .account > .wrap > h1, .account > .wrap > .identity, .account > .wrap > .ribbon, .account > .wrap > .tiles, .account > .wrap > .quick-actions, .account > .wrap > .onboarding, .account > .wrap > section:not(.reference-dashboard), .account > .wrap > .dashbar { display: none; }
+  .account > .wrap > section.notification-page, .account > .wrap > section.support-page { display: block; }
   .reference-dashboard { display: block; min-height: 100vh; background: #050505; color: #fff; padding-bottom: 86px; }
   .reference-profile { min-height: 78px; display: grid; grid-template-columns: 48px 1fr 28px 28px; align-items: center; gap: 12px; padding: 12px 22px; background: #29282e; }
   .reference-profile strong, .reference-profile small { display: block; }
@@ -483,6 +489,7 @@ html {
   .reference-bottom-nav a.active { color: #ffcf18; }
   .reference-bottom-nav span { display: grid; place-items: center; }
   .reference-bottom-nav svg { width: 23px; height: 23px; }
+  .reference-marketplace > a { min-height: 126px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; }
   .reference-marketplace .market-service { margin-bottom: 4px; }
   .reference-marketplace .market-service-icon { background: #1c1c1e; color: #ffcf18; }
 }
