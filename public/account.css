@@ -393,6 +393,42 @@ textarea {
 .reference-dashboard { display: none; }
 .dashboard-top-actions { position: absolute; top: 20px; right: 0; display: flex; align-items: center; gap: 18px; margin: 0; }
 .mobile-home { display: none; }
+
+/* Profile: compact mobile settings layout */
+.profile-screen { background: #f5f5f5; color: #272727; }
+.profile-wrap { width: min(100% - 48px, 560px); padding-bottom: 110px; }
+.profile-screen .simple-page-header { padding: 28px 0 24px; color: #2b2b2b; }
+.profile-screen .simple-page-header a { color: #2b2b2b !important; }
+.profile-screen .simple-page-header h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.profile-screen .profile-content { gap: 16px; }
+.profile-screen .profile-summary { background: #fff; border-radius: 22px; padding: 16px 18px; color: #272727; }
+.profile-screen .profile-avatar { width: 48px; height: 48px; font-size: 22px; background: #ffcc23; }
+.profile-screen .profile-summary h3 { font-size: 17px; font-weight: 500; }
+.profile-screen .profile-summary p { color: #777; font-size: 13px; }
+.profile-screen .profile-summary > svg { color: #777; width: 19px; }
+.profile-screen .profile-section-title { display: none; }
+.profile-screen .profile-summary + .profile-section-title { display: flex; align-items: center; min-height: 106px; margin: 0; padding: 20px 22px; border-radius: 22px; background: linear-gradient(135deg,#202020,#464646); color: #fff; font-size: 0; }
+.profile-screen .profile-summary + .profile-section-title::before { content: "✦"; display: grid; place-items: center; width: 42px; height: 42px; margin-right: 16px; border-radius: 50%; color: #1657ff; background: #111; font-size: 28px; }
+.profile-screen .profile-summary + .profile-section-title::after { content: "Stay connected\\A Choose a plan and keep your devices online."; white-space: pre; color: #fff; font-size: 15px; line-height: 1.55; }
+.profile-screen .profile-card { background: #fff; color: #333; border-radius: 22px; padding: 20px; }
+.profile-screen .profile-card label > span { color: #333; font-weight: 500; }
+.profile-screen .profile-card input, .profile-screen .profile-card select { background: #fafafa; color: #333; border: 1px solid #e5e5e5; border-radius: 12px; }
+.profile-screen .profile-card .button { background: #252525; color: #fff; border-radius: 12px; }
+.profile-screen .profile-card::before { content: "Settings"; display: block; font-size: 18px; font-weight: 500; margin-bottom: 2px; }
+.profile-screen .profile-content::before { content: ""; display: block; height: 0; }
+.profile-screen .profile-card + .profile-section-title { display: none; }
+.profile-screen .profile-card + .profile-section-title + .profile-card { border-radius: 22px; }
+.profile-screen .profile-card + .profile-section-title + .profile-card::before { content: "Preferences"; display: block; font-size: 18px; font-weight: 500; margin-bottom: 2px; }
+.profile-screen .profile-logout .button { background: #fff; color: #333; border: 1px solid #e2e2e2; border-radius: 14px; }
+.profile-screen .dock { background: #fff; color: #333; border-color: #e5e5e5; }
+.profile-screen .dock a { color: #777 !important; }
+.profile-screen .dock a[aria-current="page"] { color: #222 !important; }
+@media (max-width: 680px) {
+  .profile-wrap { width: 100%; padding: 0 18px 110px; }
+  .profile-screen .simple-page-header { padding: 18px 0 20px; }
+  .profile-screen .profile-summary { border-radius: 18px; }
+  .profile-screen .profile-card { border-radius: 18px; }
+}
 @media (max-width: 680px) {
   .mobile-home { display: block; min-height: calc(100vh - 88px); background: #fff; color: #17191d; padding: 20px 18px 110px; }
   .mobile-home-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34px; }
@@ -470,7 +506,7 @@ html {
   .account .dock { z-index: 1000; display: grid !important; visibility: visible !important; opacity: 1 !important; }
   .dashboard-top-actions { display: none; }
   .account .wrap { width: 100%; padding: 0 0 94px; }
-  .account > .wrap > h1, .account > .wrap > .identity, .account > .wrap > .ribbon, .account > .wrap > .tiles, .account > .wrap > .quick-actions, .account > .wrap > .onboarding, .account > .wrap > section:not(.reference-dashboard), .account > .wrap > .dashbar { display: none; }
+  .account > .wrap > h1, .account > .wrap > .identity, .account > .wrap > .ribbon, .account > .wrap > .tiles, .account > .wrap > .quick-actions, .account > .wrap > .onboarding, .account > .wrap > section:not(.reference-dashboard):not(.mobile-home), .account > .wrap > .dashbar { display: none; }
   .account > .wrap > section.notification-page, .account > .wrap > section.support-page { display: block; }
   .reference-dashboard { display: block; min-height: 100vh; background: #050505; color: #fff; padding-bottom: 86px; }
   .reference-profile { min-height: 78px; display: grid; grid-template-columns: 48px 1fr 28px 28px; align-items: center; gap: 12px; padding: 12px 22px; background: #29282e; }
