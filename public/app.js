@@ -53,3 +53,5 @@ for (const button of document.querySelectorAll("[data-refresh]")) {
     window.location.reload();
   });
 }
+const mobilePlanAction = document.querySelector(".mobile-action-strip a:nth-child(3)");
+if (mobilePlanAction) mobilePlanAction.setAttribute("href", "/buy");

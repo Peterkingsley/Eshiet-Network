@@ -451,7 +451,7 @@ textarea {
   .mobile-balance-heading a { background: #dce5ff; color: #5369c9; border-radius: 20px; padding: 9px 13px; font-size: 13px; }
   .mobile-balance-heading a span { font-size: 18px; margin-left: 4px; }
   .mobile-balance { display: block; font-size: 44px; letter-spacing: -.06em; margin: 8px 0 28px; }
-  .mobile-feature-cards { display: grid; grid-template-columns: 1fr 1fr 76px; gap: 10px; overflow: hidden; margin-bottom: 20px; }
+  .mobile-feature-cards { display: none !important; }
   .mobile-feature-cards a { min-height: 148px; padding: 16px 14px; background: #f5f5f6; border-radius: 20px; color: #60636a; display: flex; flex-direction: column; justify-content: space-between; }
   .mobile-feature-cards a:last-child { background: #f1f1f3; }
   .mobile-feature-cards span { color: #ffcc23; font-size: 23px; }
@@ -459,6 +459,8 @@ textarea {
   .mobile-feature-cards strong { color: #1b1d22; font-size: 20px; }
   .mobile-action-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; background: #17191d; padding: 12px 8px; border-radius: 16px; margin: 0 -2px 30px; }
   .mobile-action-strip a { color: #fff; text-align: center; font-size: 10px; display: grid; gap: 4px; justify-items: center; }
+  .mobile-action-strip a:nth-child(3) { font-size: 0; }
+  .mobile-action-strip a:nth-child(3)::after { content: "Plan"; font-size: 10px; }
   .mobile-action-strip span { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #777b84; border-radius: 50%; color: #ffcc23; font-size: 17px; }
   .mobile-transactions { border-radius: 22px 22px 0 0; background: #fff; }
   .mobile-transactions header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
