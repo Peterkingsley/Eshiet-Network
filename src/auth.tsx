@@ -317,7 +317,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       await sql`select consented from marketing_consents where user_id=${user.id} order by created_at desc limit 1`;
     return page(
       res,
-      profileShell(<Profile consented={!!latest?.consented} user={user} csrf={req.cookies.eshiet_csrf || ""} />),
+      profileShell(<ProfileExact consented={!!latest?.consented} user={user} csrf={req.cookies.eshiet_csrf || ""} />),
       "Profile",
     );
   });
@@ -446,7 +446,7 @@ function ResendVerificationForm({ email = "" }: { email?: string }) {
     </form>
   );
 }
-function Profile({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
+function _ProfileLegacy({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
   return (
     <section className="profile-content">
       <div className="profile-summary">
@@ -493,6 +493,19 @@ function Profile({ user, csrf, consented }: { user: AuthUser; csrf: string; cons
       </form>
     </section>
   );
+}
+
+function ProfileExact({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
+  const item = (icon: string, label: string, href = "#") => <a className="profile-exact-row" href={href}><span className="profile-exact-icon">{icon}</span><span>{label}</span><b>›</b></a>;
+  return <section className="profile-exact">
+    <a className="profile-exact-account" href="#personal-details"><span className="profile-exact-avatar">{user.full_name.slice(0, 1).toUpperCase()}</span><span><strong>{user.full_name}</strong><small>{user.normalized_email}</small></span><b>›</b></a>
+    <div className="profile-exact-upgrade"><span className="profile-exact-spark">✦</span><span><strong>Stay connected</strong><small>Choose a plan and keep your devices online.</small></span><a href="/buy">View plans ›</a></div>
+    <div className="profile-exact-group"><div id="personal-details" className="profile-exact-edit">{item("⚙", "Personal details")}<form method="post" action="/profile"><input type="hidden" name="csrf" value={csrf}/><label>Full name<input name="full_name" defaultValue={user.full_name} required /></label><label>Email<input value={user.normalized_email} readOnly /></label><label>Phone number<input name="phone" defaultValue={user.phone_e164} required /></label><button className="button">Save profile</button></form></div>{item("▭", "Plan & subscription", "/buy")}{item("▣", "Badges")}{item("⌂", "Linked accounts")}<div className="profile-exact-row"><span className="profile-exact-icon">♙</span><span>Enable fingerprint / Face ID</span><i className="profile-toggle"><em /></i></div></div>
+    <div className="profile-exact-group">{item("☷", "Preferences")}{item("♢", "Privacy policy")}{item("?", "Help & Support", "/support")}</div>
+    <div className="profile-exact-group">{item("▢", "Feedback")}<div className="profile-exact-row"><span className="profile-exact-icon">◎</span><span>Language</span><small>English</small><b>›</b></div></div>
+    <form method="post" action="/profile/marketing-consent" className="profile-exact-consent"><input type="hidden" name="csrf" value={csrf}/><label>Marketing emails<select name="consented" defaultValue={consented ? "on" : "off"}><option value="on">Opt in</option><option value="off">Opt out</option></select></label><button className="button outline">Save preferences</button></form>
+    <form method="post" action="/logout" className="profile-logout"><input type="hidden" name="csrf" value={csrf}/><button className="button outline"><LogOut /> Log out</button></form>
+  </section>;
 }
 
 function profileShell(content: ReactNode) {
