@@ -446,7 +446,7 @@ function ResendVerificationForm({ email = "" }: { email?: string }) {
     </form>
   );
 }
-function _ProfileLegacy({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
+export function _ProfileLegacy({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
   return (
     <section className="profile-content">
       <div className="profile-summary">
