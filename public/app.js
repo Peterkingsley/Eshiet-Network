@@ -1,6 +1,8 @@
 document.querySelectorAll('a[href^="#"]').forEach((link) =>
   link.addEventListener("click", (event) => {
-    const target = document.querySelector(link.getAttribute("href"));
+    const href = link.getAttribute("href");
+    const target =
+      href && href.length > 1 ? document.getElementById(decodeURIComponent(href.slice(1))) : null;
     if (target) {
       event.preventDefault();
       target.scrollIntoView({ behavior: "smooth" });
@@ -12,13 +14,15 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const code = button.previousElementSibling;
     try {
       await navigator.clipboard.writeText(code.textContent);
-      button.textContent = "Copied";
+      button.textContent = button.classList.contains("icon-button") ? "✓" : "Copied";
+      button.setAttribute("aria-label", "Copied");
     } catch {
       const range = document.createRange();
       range.selectNodeContents(code);
       window.getSelection().removeAllRanges();
       window.getSelection().addRange(range);
-      button.textContent = "Copy selection";
+      button.textContent = button.classList.contains("icon-button") ? "↗" : "Copy selection";
+      button.setAttribute("aria-label", "Text selected. Copy the selection.");
     }
   });
 }
@@ -28,7 +32,9 @@ const formatRemaining = (milliseconds) => {
   const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainingSeconds = seconds % 60;
-  return days > 0 ? `${days}d ${hours}h ${minutes}m left` : `${hours}h ${minutes}m ${remainingSeconds}s left`;
+  return days > 0
+    ? `${days}d ${hours}h ${minutes}m left`
+    : `${hours}h ${minutes}m ${remainingSeconds}s left`;
 };
 const updateCountdowns = () => {
   for (const element of document.querySelectorAll("[data-countdown]")) {
@@ -53,5 +59,67 @@ for (const button of document.querySelectorAll("[data-refresh]")) {
     window.location.reload();
   });
 }
-const mobilePlanAction = document.querySelector(".mobile-action-strip a:nth-child(3)");
-if (mobilePlanAction) mobilePlanAction.setAttribute("href", "/buy");
+const planChooser = document.querySelector("[data-plan-chooser]");
+if (planChooser) {
+  const button = planChooser.querySelector('button[type="submit"]');
+  const syncPlan = () => {
+    const selection = planChooser.querySelector('input[name="planId"]:checked');
+    if (selection && button) button.textContent = `Continue with ${selection.dataset.planName}`;
+  };
+  syncPlan();
+  planChooser.addEventListener("change", syncPlan);
+  window.addEventListener("pageshow", syncPlan);
+}
+
+// Keep all money calculations and payment verification on the server.
+const amountInput = document.querySelector('[name="amount"]');
+const amountPreview = document.querySelector("[data-amount-preview]");
+function refreshAmount() {
+  if (amountInput && amountPreview) {
+    const amount = Number(amountInput.value);
+    amountPreview.textContent = `₦${(Number.isFinite(amount) ? amount : 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+}
+amountInput?.addEventListener("input", refreshAmount);
+for (const button of document.querySelectorAll("[data-amount]"))
+  button.addEventListener("click", () => {
+    if (amountInput) {
+      amountInput.value = button.dataset.amount;
+      refreshAmount();
+      amountInput.focus();
+    }
+  });
+refreshAmount();
+for (const button of document.querySelectorAll("[data-print]"))
+  button.addEventListener("click", () => window.print());
+async function shareText(text, title, status) {
+  try {
+    if (navigator.share) await navigator.share({ title, text });
+    else {
+      await navigator.clipboard.writeText(text);
+      if (status) status.textContent = "Copied. You can paste this into a message.";
+    }
+  } catch (error) {
+    if (status)
+      status.textContent =
+        error.name === "AbortError"
+          ? "Sharing cancelled."
+          : "Sharing is unavailable. Select and copy the text instead.";
+  }
+}
+for (const button of document.querySelectorAll("[data-share-receipt]"))
+  button.addEventListener("click", () =>
+    shareText(
+      document.querySelector(".receipt-page .wrap")?.innerText ?? "",
+      "Eshiet Network receipt",
+      document.querySelector("[data-share-status]"),
+    ),
+  );
+for (const button of document.querySelectorAll("[data-share-request]"))
+  button.addEventListener("click", () =>
+    shareText(
+      `${document.querySelector("[data-request-text]")?.textContent ?? ""}\n${location.origin}/buy`,
+      "Eshiet Network data request",
+      document.querySelector("[data-share-status]"),
+    ),
+  );

@@ -1,9 +1,31 @@
-import { ArrowLeft, Bell, Store, Wifi, X } from "lucide-react";
+import { Store } from "lucide-react";
+import { current } from "./access.js";
 import { page, type App } from "./http.js";
 import { Shell } from "./ui.js";
-
 export function comingSoonRoutes(app: App) {
-  app.get("/notifications", async (_req, res) => page(res, <Shell title="Notifications" hideTitle><section className="notification-page"><header className="simple-page-header"><a href="/dashboard" aria-label="Back"><ArrowLeft /></a><h2>Notifications</h2><button type="button" aria-label="Clear notifications"><span>Clear</span><X /></button></header><div className="notification-empty"><Bell aria-hidden /><strong>No notifications yet</strong><p>New account, wallet and connection updates will appear here.</p></div></section></Shell>, "Notifications"));
-  app.get("/coming-soon", async (_req, res) => page(res, <Shell title="Coming soon"><section className="coming-page"><div className="coming-icon"><Store aria-hidden size={30} /></div><p className="eyebrow">COMING SOON</p><h2>This feature is being prepared.</h2><p>This area needs an external service or a later product phase. We will activate it when the required API and policy approvals are ready.</p><a className="button" href="/dashboard"><ArrowLeft size={17} /> Back to dashboard</a></section></Shell>, "Coming soon"));
-  app.get("/marketplace", async (_req, res) => page(res, <Shell title="Marketplace" active="Marketplace"><section className="coming-page"><div className="coming-icon"><Store aria-hidden size={30} /></div><p className="eyebrow">COMING SOON</p><h2>More ways to connect with your community.</h2><p>The Eshiet Network marketplace, local delivery and community offers are planned for a later release.</p><div className="coming-list"><div><Wifi aria-hidden size={18} /><span><b>Community offers</b><small>Local products and services in one place.</small></span></div><div><Store aria-hidden size={18} /><span><b>Delivery and pickup</b><small>Planned after the connectivity service is validated.</small></span></div></div><a className="button" href="/dashboard"><ArrowLeft size={17} /> Back to dashboard</a></section></Shell>, "Marketplace"));
+  for (const path of ["/marketplace", "/coming-soon"])
+    app.get(path, async (req, res) => {
+      if (!(await current(req))) return res.redirect("/login");
+      return page(
+        res,
+        <Shell title="Marketplace" active="Marketplace">
+          <section className="empty-state marketplace-soon">
+            <span className="empty-icon">
+              <Store aria-hidden size={40} />
+            </span>
+            <p className="eyebrow">SOMETHING GOOD IS ON THE WAY</p>
+            <h2>Coming soon</h2>
+            <p>
+              A new place to discover and shop for products.
+              <br />
+              We're getting things ready for you.
+            </p>
+            <a className="button" href="/dashboard">
+              Back to home
+            </a>
+          </section>
+        </Shell>,
+        "Marketplace · Coming soon",
+      );
+    });
 }

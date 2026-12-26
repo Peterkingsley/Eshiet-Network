@@ -1,0 +1,579 @@
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 40px;
+  margin-bottom: 44px;
+}
+.wallet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+.wallet-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wallet-person:hover {
+  text-decoration: none;
+}
+.wallet-person small {
+  display: block;
+  font-size: 11px;
+}
+.wallet-person strong {
+  display: block;
+  font-size: 16px;
+}
+.balance-card {
+  background: var(--violet);
+  border-radius: 26px;
+  padding: 28px;
+  margin-bottom: 28px;
+}
+.balance-card > span {
+  color: #eee1ff;
+  font-size: 12px;
+}
+.balance-card h1 {
+  font-size: clamp(32px, 3.5vw, 48px);
+  margin: 4px 0 42px;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.balance-card h1 small {
+  font-size: 0.5em;
+  color: #fff;
+  letter-spacing: -0.025em;
+  margin-left: 4px;
+  font-weight: 500;
+}
+.balance-card p {
+  color: #fff;
+}
+.balance-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.balance-actions > a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  font-size: 11px;
+  font-weight: 650;
+  color: #fff;
+}
+.balance-actions > a > span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #000;
+  border-radius: 14px;
+  color: #fff;
+}
+.balance-actions > a:hover {
+  text-decoration: none;
+}
+.balance-actions > a:hover > span {
+  color: var(--lime);
+}
+.wallet-transactions .section-heading h2 {
+  font-size: 18px;
+}
+.dashboard-secondary {
+  padding-top: 76px;
+}
+.subscription-card {
+  position: relative;
+}
+.subscription-card > svg {
+  color: var(--lime);
+}
+.subscription-card .eyebrow {
+  margin-top: 20px;
+}
+.subscription-card h2 {
+  font-size: 25px;
+}
+.subscription-card .button {
+  margin-top: 12px;
+}
+.countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--lime);
+  font-size: 18px;
+}
+.balance-strip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px 24px;
+  margin: 28px 0 32px;
+}
+.balance-strip span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.balance-strip strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  display: block;
+  margin-top: 4px;
+}
+.purchase-page .wrap,
+.funding-page .wrap,
+.receipt-page .wrap {
+  max-width: 820px;
+}
+.plan-options {
+  display: grid;
+  gap: 14px;
+}
+.account .plan-option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 22px;
+  border-radius: 20px;
+  margin: 0;
+}
+.plan-option:has(input:checked) {
+  border: 2px solid var(--lime);
+  padding: 21px;
+  background: #1a2011;
+}
+.plan-option > input {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #81768c;
+  border-radius: 50%;
+  padding: 0;
+  min-height: 24px;
+  background: #000;
+}
+.plan-option > input:checked {
+  border: 7px solid var(--lime);
+}
+.plan-option > span {
+  flex: 1;
+  min-width: 0;
+}
+.plan-option strong {
+  font-size: 17px;
+  display: block;
+}
+.plan-option small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 6px;
+  font-weight: 400;
+}
+.plan-option > b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+.plan-summary {
+  text-align: center;
+  padding: 32px !important;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 22px;
+  margin: 28px 0 !important;
+}
+.plan-summary > svg {
+  color: var(--lime);
+  margin-bottom: 20px;
+}
+.plan-summary h2 {
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+.plan-summary p {
+  margin: 16px auto 0;
+  max-width: 430px;
+}
+.amount {
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  display: block;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.plan-summary .status {
+  margin-top: 16px;
+}
+.fund-amount {
+  text-align: center;
+  padding: 32px 20px;
+  background: var(--surface);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.fund-amount > svg {
+  display: block;
+  margin: 0 auto 24px;
+  color: var(--lime);
+  width: 32px;
+  height: 32px;
+}
+.fund-amount > span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.fund-amount output {
+  display: block;
+  font-size: 42px;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.funding-form .detail-list {
+  margin: 0;
+}
+.funding-form .notice {
+  margin: 0;
+}
+.amount-presets {
+  display: flex;
+  gap: 10px;
+}
+.amount-presets button {
+  flex: 1;
+  background: #23192e;
+  border: 1px solid #59416e;
+  color: #e2ccff;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+}
+.amount-presets button:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.payment-amount {
+  text-align: center;
+  background: var(--surface);
+  padding: 32px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  margin-bottom: 24px;
+}
+.payment-amount p {
+  margin-bottom: 12px;
+}
+.payment-amount .status {
+  margin-top: 16px;
+}
+.copy-reference {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.copy-reference small {
+  width: 100%;
+}
+.copy-reference > span {
+  flex: 1;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: #d8c4ef;
+}
+.success-screen {
+  text-align: center;
+  max-width: 500px;
+  margin: auto;
+  padding: 48px 0 24px;
+  min-height: 65svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.success-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  background: var(--lime);
+  color: #000;
+  border: 12px solid #384b0e;
+  border-radius: 50%;
+  outline: 12px solid #1a2405;
+  margin: 24px 0 44px;
+  flex-shrink: 0;
+}
+.success-screen h2 {
+  font-size: 34px;
+  line-height: 1.2;
+}
+.success-screen > p {
+  max-width: 360px;
+}
+.success-screen .amount {
+  font-size: 30px;
+  margin: 8px 0 48px;
+}
+.success-screen > .button {
+  margin-top: auto;
+}
+.success-screen .text-link {
+  margin-bottom: 12px;
+}
+.receipt-hero {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  margin-bottom: 24px;
+}
+.receipt-hero .amount {
+  margin: 20px 0 12px;
+}
+.receipt-hero p {
+  margin: 18px 0 0;
+  font-size: 12px;
+}
+.payment-progress {
+  padding: 0;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+}
+.payment-progress li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  font-size: 11px;
+  position: relative;
+  color: #d4cddc;
+}
+.payment-progress li:before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  right: -50%;
+  height: 3px;
+  background: #526b17;
+}
+.payment-progress li:last-child:before {
+  display: none;
+}
+.payment-progress li > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--lime);
+  border: 5px solid #526b17;
+  border-radius: 50%;
+  color: #000;
+  z-index: 1;
+}
+.receipt-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.receipt-actions > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 8px;
+  color: #fff;
+  font-size: 12px;
+}
+.receipt-actions svg {
+  color: var(--lime);
+  width: 24px;
+  height: 24px;
+}
+.receipt-page .card .detail-list {
+  border: 0;
+  padding: 0;
+  margin-bottom: 0;
+}
+.receipt-page .card .summary-grid {
+  margin-top: 0;
+}
+.receipt-page .summary-grid strong {
+  font-size: 19px;
+}
+.receipt-page .summary-grid > div {
+  background: #1b1721;
+  padding: 16px;
+}
+.plan-summary .success-icon {
+  margin-bottom: 40px;
+}
+@media (max-width: 1100px) {
+  .dashboard-layout {
+    gap: 24px;
+  }
+  .balance-card {
+    padding: 24px;
+  }
+  .balance-card h1 {
+    font-size: 33px;
+  }
+  .balance-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 800px) {
+  .dashboard-layout {
+    display: block;
+    margin-bottom: 32px;
+  }
+  .dashboard-page .wrap {
+    padding-top: 28px;
+  }
+  .wallet-header {
+    margin-bottom: 28px;
+  }
+  .balance-card {
+    padding: 24px 20px;
+    border-radius: 24px;
+    margin-bottom: 28px;
+  }
+  .balance-card h1 {
+    font-size: 38px;
+    margin: 8px 0 42px;
+  }
+  .balance-actions > a > span {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+  .balance-actions > a {
+    font-size: 11px;
+  }
+  .wallet-person strong {
+    font-size: 15px;
+  }
+  .dashboard-secondary {
+    padding-top: 32px;
+  }
+  .dashboard-secondary .subscription-card {
+    padding: 24px;
+  }
+  .dashboard-secondary .subscription-card h2 {
+    font-size: 23px;
+  }
+  .account .plan-option {
+    padding: 20px 16px;
+    gap: 12px;
+  }
+  .plan-option:has(input:checked) {
+    padding: 19px 15px;
+  }
+  .plan-option strong {
+    font-size: 16px;
+  }
+  .plan-option > b {
+    font-size: 15px;
+  }
+  .plan-option small {
+    font-size: 10px;
+  }
+  .plan-summary {
+    padding: 28px 20px !important;
+  }
+  .fund-amount output {
+    font-size: 38px;
+  }
+  .success-screen {
+    min-height: 65svh;
+    padding-top: 24px;
+  }
+  .success-screen h2 {
+    font-size: 30px;
+  }
+  .receipt-actions {
+    gap: 10px;
+  }
+  .receipt-hero {
+    padding: 24px;
+  }
+  .receipt-page .summary-grid strong {
+    font-size: 16px;
+  }
+  .receipt-page .summary-grid > div {
+    padding: 14px;
+  }
+  .balance-strip {
+    padding: 18px 20px;
+  }
+  .balance-strip strong {
+    font-size: 23px;
+  }
+  .payment-progress li {
+    font-size: 10px;
+  }
+  .receipt-page .card {
+    padding: 20px 16px;
+  }
+}
+@media (max-width: 360px) {
+  .balance-card h1 {
+    font-size: 32px;
+  }
+  .balance-actions > a > span {
+    width: 40px;
+    height: 40px;
+  }
+  .balance-actions {
+    gap: 6px;
+  }
+  .balance-card {
+    padding: 22px 16px;
+  }
+  .plan-option strong {
+    font-size: 14px;
+  }
+  .plan-option > b {
+    font-size: 13px;
+  }
+  .account .plan-option {
+    gap: 10px;
+    padding: 18px 12px;
+  }
+  .plan-option:has(input:checked) {
+    padding: 17px 11px;
+  }
+  .receipt-page .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .receipt-page .summary-grid strong {
+    font-size: 20px;
+  }
+}

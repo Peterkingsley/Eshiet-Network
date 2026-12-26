@@ -20,6 +20,7 @@ export function page(reply: FastifyReply, body: ReactNode, title = "Community Wi
             <title>{`${title} · Eshiet Network`}</title>
             <link rel="stylesheet" href="/assets/main.css" />
             <link rel="stylesheet" href="/assets/account.css" />
+            <link rel="stylesheet" href="/assets/product-ui.css" />
             <script src="/assets/app.js" defer />
           </head>
           <body>{body}</body>

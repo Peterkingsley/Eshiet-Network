@@ -17,7 +17,8 @@ import { sendPasswordReset, sendVerification } from "./email.js";
 import { page } from "./http.js";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ReactNode } from "react";
-import { ArrowLeft, Mail, Phone, ShieldCheck, LogOut, UserRound, House, Store } from "lucide-react";
+import { ShieldCheck, LogOut } from "lucide-react";
+import { Shell } from "./ui.js";
 const registerSchema = z.object({
   full_name: z.string().trim().min(2).max(120),
   email: z.string().email().max(254),
@@ -85,7 +86,9 @@ export function registerAuthRoutes(app: import("./http.js").App) {
     const data = registerSchema.parse(form(req));
     const email = normalizeEmail(data.email),
       phone = normalizePhone(data.phone);
-    const [existing] = await sql<{ id: string; email_verified_at: string | null }[]>`select id,email_verified_at from users where normalized_email=${email}`;
+    const [existing] = await sql<
+      { id: string; email_verified_at: string | null }[]
+    >`select id,email_verified_at from users where normalized_email=${email}`;
     if (existing) {
       check(false, "This email already exists.", 409);
     }
@@ -169,7 +172,11 @@ export function registerAuthRoutes(app: import("./http.js").App) {
   app.get("/resend-verification", async (req: any, res: FastifyReply) =>
     page(
       res,
-      shell("VERIFICATION", "Send a new verification link.", <ResendVerificationForm email={typeof req.query?.email === "string" ? req.query.email : ""} />),
+      shell(
+        "VERIFICATION",
+        "Send a new verification link.",
+        <ResendVerificationForm email={typeof req.query?.email === "string" ? req.query.email : ""} />,
+      ),
       "Resend verification",
     ),
   );
@@ -223,7 +230,14 @@ export function registerAuthRoutes(app: import("./http.js").App) {
           "Check your email before logging in.",
           <>
             <p>We need to verify your email address before opening your account.</p>
-            <p><a className="button" href={`/resend-verification?email=${encodeURIComponent(data.email)}`}>Resend verification email</a></p>
+            <p>
+              <a
+                className="button"
+                href={`/resend-verification?email=${encodeURIComponent(data.email)}`}
+              >
+                Resend verification email
+              </a>
+            </p>
           </>,
         ),
         "Verify email",
@@ -317,7 +331,13 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       await sql`select consented from marketing_consents where user_id=${user.id} order by created_at desc limit 1`;
     return page(
       res,
-      profileShell(<ProfileExact consented={!!latest?.consented} user={user} csrf={req.cookies.eshiet_csrf || ""} />),
+      profileShell(
+        <ProfileExact
+          consented={!!latest?.consented}
+          user={user}
+          csrf={req.cookies.eshiet_csrf || ""}
+        />,
+      ),
       "Profile",
     );
   });
@@ -446,68 +466,89 @@ function ResendVerificationForm({ email = "" }: { email?: string }) {
     </form>
   );
 }
-export function _ProfileLegacy({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
+function ProfileExact({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
   return (
     <section className="profile-content">
-      <div className="profile-summary">
-        <div className="profile-avatar">{user.full_name.slice(0, 1).toUpperCase()}</div>
-        <div><h3>{user.full_name}</h3><p>{user.email_verified_at ? "Email verified" : "Email verification pending"} · {user.role}</p></div>
-        <ShieldCheck aria-hidden />
+      <div className="profile-summary card">
+        <span className="avatar large">{user.full_name.slice(0, 1).toUpperCase()}</span>
+        <div>
+          <h2>{user.full_name}</h2>
+          <p>{user.normalized_email}</p>
+          <small>
+            <ShieldCheck aria-hidden size={16} />
+            {user.email_verified_at ? "Email verified" : "Email verification pending"}
+          </small>
+        </div>
       </div>
-      <h3 className="profile-section-title">Personal details</h3>
-      <form className="form profile-card" method="post" action="/profile">
-        <input type="hidden" name="csrf" value={csrf} />
-        <label>
-          <span><strong><UserRound /></strong> Full name</span>
-          <input name="full_name" defaultValue={user.full_name} required />
-        </label>
-        <label>
-          <span><strong><Mail /></strong> Email</span>
-          <input value={user.normalized_email} readOnly />
-        </label>
-        <label>
-          <span><strong><Phone /></strong> Phone number</span>
-          <input type="tel" name="phone" defaultValue={user.phone_e164} required />
-        </label>
-        <button className="button">Save profile</button>
-      </form>
-      <h3 className="profile-section-title">Preferences</h3>
-      <form method="post" action="/profile/marketing-consent" className="form profile-card">
-        <input type="hidden" name="csrf" value={csrf} />
-        <label>
-          Marketing emails
-          <select name="consented" defaultValue={consented ? "on" : "off"}>
-            <option value="on">Opt in</option>
-            <option value="off">Opt out</option>
-          </select>
-        </label>
-        <button className="button outline" type="submit">
-          Save preferences
-        </button>
-      </form>
-      <form method="post" action="/logout" className="profile-logout">
-        <input type="hidden" name="csrf" value={csrf} />
-        <button className="button outline" type="submit">
-          <LogOut /> Log out
-        </button>
-      </form>
+      <div className="profile-layout">
+        <section>
+          <h2>Personal details</h2>
+          <form className="form card" method="post" action="/profile">
+            <input type="hidden" name="csrf" value={csrf} />
+            <label>
+              Full name
+              <input
+                name="full_name"
+                autoComplete="name"
+                defaultValue={user.full_name}
+                minLength={2}
+                maxLength={120}
+                required
+              />
+            </label>
+            <label>
+              Email address
+              <input type="email" value={user.normalized_email} readOnly />
+            </label>
+            <label>
+              Phone number
+              <input
+                type="tel"
+                autoComplete="tel"
+                name="phone"
+                defaultValue={user.phone_e164}
+                maxLength={24}
+                required
+              />
+            </label>
+            <button className="button">Save profile</button>
+          </form>
+        </section>
+        <section>
+          <h2>Your account</h2>
+          <div className="link-list">
+            <a href="/subscriptions">Plan &amp; subscriptions →</a>
+            <a href="/devices">My devices →</a>
+            <a href="/settings/security">Security settings →</a>
+            <a href="/support">Help &amp; support →</a>
+            <a href="/terms">Terms &amp; privacy →</a>
+            {user.role !== "customer" && <a href="/admin">Staff dashboard →</a>}
+          </div>
+          <h2>Preferences</h2>
+          <form className="form card" method="post" action="/profile/marketing-consent">
+            <input type="hidden" name="csrf" value={csrf} />
+            <label>
+              Marketing emails
+              <select name="consented" defaultValue={consented ? "on" : "off"}>
+                <option value="on">Opt in</option>
+                <option value="off">Opt out</option>
+              </select>
+            </label>
+            <button className="button outline">Save preferences</button>
+          </form>
+          <a className="button outline" href="/logout">
+            <LogOut aria-hidden size={18} />
+            Log out
+          </a>
+        </section>
+      </div>
     </section>
   );
 }
-
-function ProfileExact({ user, csrf, consented }: { user: AuthUser; csrf: string; consented: boolean }) {
-  const item = (icon: string, label: string, href = "#") => <a className="profile-exact-row" href={href}><span className="profile-exact-icon">{icon}</span><span>{label}</span><b>›</b></a>;
-  return <section className="profile-exact">
-    <a className="profile-exact-account" href="#personal-details"><span className="profile-exact-avatar">{user.full_name.slice(0, 1).toUpperCase()}</span><span><strong>{user.full_name}</strong><small>{user.normalized_email}</small></span><b>›</b></a>
-    <div className="profile-exact-upgrade"><span className="profile-exact-spark">✦</span><span><strong>Stay connected</strong><small>Choose a plan and keep your devices online.</small></span><a href="/buy">View plans ›</a></div>
-    <div className="profile-exact-group"><div id="personal-details" className="profile-exact-edit">{item("⚙", "Personal details")}<form method="post" action="/profile"><input type="hidden" name="csrf" value={csrf}/><label>Full name<input name="full_name" defaultValue={user.full_name} required /></label><label>Email<input value={user.normalized_email} readOnly /></label><label>Phone number<input name="phone" defaultValue={user.phone_e164} required /></label><button className="button">Save profile</button></form></div>{item("▭", "Plan & subscription", "/buy")}{item("▣", "Badges")}{item("⌂", "Linked accounts")}<div className="profile-exact-row"><span className="profile-exact-icon">♙</span><span>Enable fingerprint / Face ID</span><i className="profile-toggle"><em /></i></div></div>
-    <div className="profile-exact-group">{item("☷", "Preferences")}{item("♢", "Privacy policy")}{item("?", "Help & Support", "/support")}</div>
-    <div className="profile-exact-group">{item("▢", "Feedback")}<div className="profile-exact-row"><span className="profile-exact-icon">◎</span><span>Language</span><small>English</small><b>›</b></div></div>
-    <form method="post" action="/profile/marketing-consent" className="profile-exact-consent"><input type="hidden" name="csrf" value={csrf}/><label>Marketing emails<select name="consented" defaultValue={consented ? "on" : "off"}><option value="on">Opt in</option><option value="off">Opt out</option></select></label><button className="button outline">Save preferences</button></form>
-    <form method="post" action="/logout" className="profile-logout"><input type="hidden" name="csrf" value={csrf}/><button className="button outline"><LogOut /> Log out</button></form>
-  </section>;
-}
-
 function profileShell(content: ReactNode) {
-  return <main className="account profile-screen"><div className="profile-wrap"><header className="simple-page-header"><a href="/dashboard" aria-label="Back"><ArrowLeft /></a><h2>Profile</h2><span /></header>{content}<nav className="dock" aria-label="Account"><a href="/dashboard"><House />Home</a><a href="/marketplace"><Store />Marketplace</a><a href="/profile" aria-current="page"><UserRound />Profile</a></nav></div></main>;
+  return (
+    <Shell title="Profile" active="Profile">
+      {content}
+    </Shell>
+  );
 }

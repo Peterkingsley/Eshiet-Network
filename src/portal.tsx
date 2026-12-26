@@ -5,12 +5,12 @@ import { verified, current } from "./access.js";
 import { reserve } from "./coupons.js";
 import { gateway } from "./gateway.js";
 import { page, type App } from "./http.js";
-import { Fields } from "./ui.js";
+import { Fields, Shell } from "./ui.js";
 
 function result(res: FastifyReply, status: string) {
   return page(
     res,
-    <main className="panel">
+    <Shell title="Activation" hideTitle>
       <h1>
         {status === "authorized"
           ? "Simulated access authorized"
@@ -27,7 +27,7 @@ function result(res: FastifyReply, status: string) {
       </p>
       <a href="/portal">Return to portal</a> · <a href="/dashboard">Dashboard</a> ·{" "}
       <a href="/support">Help</a>
-    </main>,
+    </Shell>,
     "Activation",
   );
 }
@@ -52,7 +52,7 @@ export function portalRoutes(app: App) {
     const csrf = req.cookies.eshiet_csrf;
     return page(
       res,
-      <main className="panel portal">
+      <Shell title="Claim coupon" hideTitle className="portal">
         <a href="/dashboard">Eshiet Network</a>
         <p className="eyebrow">WI-FI SIMULATOR</p>
         <h1>Connect this device</h1>
@@ -83,7 +83,7 @@ export function portalRoutes(app: App) {
               <>
                 <h2>Claim a coupon</h2>
                 <p>Use your own code or a gift. This device cannot be changed later.</p>
-                <form method="post" action="/portal/redeem" className="form">
+                <form method="post" action="/portal/preview" className="form">
                   <Fields csrf={csrf} />
                   <label>
                     Coupon code
@@ -102,7 +102,7 @@ export function portalRoutes(app: App) {
         <p>
           <a href="/buy">Buy a plan</a> · <a href="/support">Get help</a>
         </p>
-      </main>,
+      </Shell>,
       "Wi-Fi portal",
     );
   });
@@ -118,6 +118,34 @@ export function portalRoutes(app: App) {
     res.setCookie("sim_device", issued.device, { ...connect, maxAge: 60 * 60 * 24 * 365 });
     res.setCookie("portal", issued.context, { ...connect, maxAge: 300 });
     return res.redirect("/portal", 303);
+  });
+  app.post("/portal/preview", async (req, res) => {
+    const c = await context(req);
+    const { code } = z.object({ code: z.string().trim().min(1).max(64) }).parse(req.body);
+    const [site] =
+      await sql`select s.name from sites s join gateways g on s.id=g.site_id where g.id=${c.gateway}`;
+    return page(
+      res,
+      <Shell title="Confirm coupon claim">
+        <section className="card">
+          <h2>Connect this device?</h2>
+          <p>You're claiming a coupon at {site?.name ?? "your selected Wi-Fi site"}.</p>
+          <p className="notice">
+            This coupon will be permanently linked to the current device. For a second coupon, open the
+            claim screen on the other device.
+          </p>
+          <form className="form" method="post" action="/portal/redeem">
+            <Fields csrf={req.cookies.eshiet_csrf} />
+            <input type="hidden" name="code" value={code} />
+            <button className="button">Confirm &amp; activate</button>
+          </form>
+          <a className="text-link" href="/portal">
+            Go back
+          </a>
+        </section>
+      </Shell>,
+      "Confirm claim",
+    );
   });
   app.post("/portal/redeem", async (req, res) => {
     const c = await context(req);

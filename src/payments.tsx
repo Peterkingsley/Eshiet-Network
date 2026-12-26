@@ -1,14 +1,19 @@
+import { Check, Copy, CreditCard, Wallet } from "lucide-react";
+import { subscriptions } from "./coupons.js";
 import { z } from "zod";
 import { check, config, money, plans, sql } from "./core.js";
 import { member, verified, current } from "./access.js";
 import { checkout, paymentFor, reconcile, walletFor } from "./billing.js";
 import { provider, webhook, kobo } from "./provider.js";
 import { page, type App } from "./http.js";
-import { Fields, Shell, date } from "./ui.js";
+import { Details, Empty, Fields, Shell, Status } from "./ui.js";
+import { balanceText, PlanChooser, PurchaseReview } from "./product-ui.js";
 
 const reference = z.object({ reference: z.string().regex(/^[\w-]{1,100}$/) });
 export const ledger = (id: string) =>
-  sql`select entry_type,amount_minor,l.created_at,source_id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${id} order by l.created_at desc`;
+  sql<
+    { id: string; entry_type: string; amount_minor: string; created_at: Date; source_id: string }[]
+  >`select l.id,entry_type,amount_minor,l.created_at,source_id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${id} order by l.created_at desc`;
 export const history = (
   id: string,
 ) => sql`select p.provider_reference,p.status,p.amount_minor,p.created_at,p.review,
@@ -28,47 +33,30 @@ export function registerPaymentRoutes(app: App) {
   app.get("/buy", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
-    const wallet = await walletFor(u.id);
+    const query = z.object({ planId: z.uuid().optional() }).parse(req.query);
+    const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
     return page(
       res,
-      <Shell title="Buy internet">
-        <p>
-          Unlimited data starts at verified payment. Unused coupons expire with your plan. Renew after
-          expiry. Each coupon stays with one device.
-        </p>
-        <p>
-          Wallet balance · {money(wallet.balance)} · <a href="/wallet">Fund wallet</a>
-        </p>
-        <div className="tiles">
-          {(await plans()).map((p) => (
-            <article key={p.id}>
-              <h2>{p.name}</h2>
-              <strong>{money(p.price)}</strong>
-              <p>
-                {p.days === 1 ? "24 hours" : `${p.days} days`} · {p.coupons} coupon
-                {p.coupons > 1 ? "s" : ""}
-                <br />
-                Unlimited data access
-              </p>
-              <form method="post" className="form">
-                <Fields csrf={req.cookies.eshiet_csrf} />
-                <input type="hidden" name="planId" value={p.id} />
-                <input type="hidden" name="version" value={p.version} />
-                <a className="button" href={`/wallet?plan=${p.id}`}>
-                  Fund wallet
-                </a>
-                <button className="button outline" formAction="/orders/wallet">
-                  Pay with wallet
-                </button>
-              </form>
-            </article>
-          ))}
-        </div>
-        <p>
-          Sandbox only. No real charges or Wi-Fi access. <a href="/terms">Service terms</a>
-        </p>
-      </Shell>,
-      "Buy internet",
+      <PlanChooser offers={offers} balance={wallet.balance} selectedId={query.planId} />,
+      "Buy unlimited data",
+    );
+  });
+  app.get("/buy/confirm", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { planId } = z.object({ planId: z.uuid() }).parse(req.query);
+    const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
+    const plan = offers.find((offer) => offer.id === planId);
+    if (!plan) return res.redirect("/buy");
+    return page(
+      res,
+      <PurchaseReview
+        wallet={wallet}
+        plan={plan}
+        csrf={req.cookies.eshiet_csrf}
+        active={(await subscriptions(u.id)).some((s) => ["active", "suspended"].includes(s.state))}
+      />,
+      "Confirm purchase",
     );
   });
   app.post("/orders/:kind", async (req, res) => {
@@ -77,74 +65,76 @@ export function registerPaymentRoutes(app: App) {
     const data = z
       .object({ planId: z.uuid(), key: z.uuid(), version: z.coerce.number().int().positive() })
       .parse(req.body);
-    return res.redirect(await checkout(u, { kind, ...data }), 303);
+    const target = await checkout(u, { kind, ...data });
+    if (kind === "wallet") {
+      const [order] =
+        await sql`select id from orders where user_id=${u.id} and idempotency_key=${`${u.id}:${data.key}`}`;
+      if (order) return res.redirect(`/orders/${order.id}`, 303);
+    }
+    return res.redirect(target, 303);
   });
   app.get("/wallet", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
-    const [wallet, entries, payments] = await Promise.all([
-      walletFor(u.id),
-      ledger(u.id),
-      history(u.id),
-    ]);
+    const wallet = await walletFor(u.id);
     return page(
       res,
-      <Shell title="Wallet" active="Wallet">
-        <div className="tiles">
-          <article>
-            <h2>{wallet.frozen ? "Frozen for review" : "Available balance"}</h2>
-            <strong>{money(wallet.balance)}</strong>
-            <p>Prepaid credit for Eshiet services only. No transfers or withdrawals.</p>
-            <a className="button" href="/buy">
-              Buy internet
-            </a>
-          </article>
-          <article>
-            <h2>Fund wallet</h2>
-            <form method="post" action="/wallet/topups" className="form">
-              <Fields csrf={req.cookies.eshiet_csrf} />
-              <label>
-                Amount in naira
-                <input
-                  type="number"
-                  name="amount"
-                  min={(config.TOPUP_MIN || 1) / 100}
-                  max={(config.TOPUP_MAX ?? 1e9) / 100}
-                  step="0.01"
-                  required
-                placeholder="700"
-                />
-              </label>
-              <input type="hidden" name="fee" value={config.TOPUP_FEE ?? 0} />
-              Sandbox fee · {money(config.TOPUP_FEE ?? 0)}
-              <button className="button">Review funding</button>
-            </form>
-          </article>
+      <Shell title="Fund your wallet" active="Home" className="funding-page">
+        <p className="page-intro">Add money now. Choose your data plan whenever you're ready.</p>
+        <div className="balance-strip">
+          <span>Available balance</span>
+          <strong>{balanceText(wallet.balance)}</strong>
         </div>
-        <h2>Wallet transactions</h2>
-        {!entries.length && <p>No entries yet.</p>}
-        {entries.map((e) => (
-          <article key={e.source_id + e.entry_type}>
-            {e.entry_type.replaceAll("_", " ")} · {money(Number(e.amount_minor))}
-            <small>
-              {date(e.created_at)} · {e.source_id}
-            </small>
-          </article>
-        ))}
-        <h2>Payments</h2>
-        {!payments.length && <p>No payments yet.</p>}
-        {payments.map((p) => (
-          <article key={p.provider_reference}>
-            <a href={`/payments/${p.provider_reference}`}>
-              {p.label} · {money(Number(p.amount_minor))} · {p.status}
-            </a>
-            <small>
-              {date(p.created_at)} · {p.provider_reference}
-            </small>
-          </article>
-        ))}
+        {wallet.frozen ? (
+          <Empty title="Your wallet is under review" href="/support" action="Contact support">
+            Funding is temporarily unavailable while your account is reviewed.
+          </Empty>
+        ) : (
+          <form method="post" action="/wallet/topups" className="form funding-form">
+            <Fields csrf={req.cookies.eshiet_csrf} />
+            <div className="fund-amount">
+              <Wallet aria-hidden />
+              <span>You'll add to your wallet</span>
+              <output data-amount-preview="">₦0.00</output>
+            </div>
+            <label>
+              Amount in naira
+              <input
+                type="number"
+                inputMode="decimal"
+                name="amount"
+                min={(config.TOPUP_MIN || 1) / 100}
+                max={(config.TOPUP_MAX ?? 1e9) / 100}
+                step="0.01"
+                placeholder="0.00"
+                required
+              />
+            </label>
+            <fieldset className="amount-presets" aria-label="Quick amounts">
+              {[700, 3500, 10000].map((amount) => (
+                <button type="button" key={amount} data-amount={amount}>
+                  {money(amount * 100)}
+                </button>
+              ))}
+            </fieldset>
+            <input type="hidden" name="fee" value={config.TOPUP_FEE ?? 0} />
+            <Details
+              rows={[
+                ["Processing fee", money(config.TOPUP_FEE ?? 0)],
+                ["Currency", "NGN · Nigerian naira"],
+              ]}
+            />
+            <p className="notice">
+              Wallet credit is for Eshiet services. Funding does not buy or renew a plan automatically.
+            </p>
+            <button className="button wide">Continue</button>
+          </form>
+        )}
+        <a className="text-link" href="/dashboard">
+          Back to wallet
+        </a>
       </Shell>,
-      "Wallet",
+      "Fund wallet",
     );
   });
   app.post("/wallet/topups", async (req, res) => {
@@ -163,48 +153,145 @@ export function registerPaymentRoutes(app: App) {
     if (!u) return res.redirect("/login");
     const { reference: ref } = reference.parse(req.params);
     const p = await paymentFor(ref, u.id);
+    const success = p.status === "succeeded" && !p.review;
+    const failed = ["failed", "reversed"].includes(p.status);
+    const title = success
+      ? p.credit
+        ? "Deposit successful"
+        : "Payment successful"
+      : p.review
+        ? "Payment under review"
+        : failed
+          ? "Payment unsuccessful"
+          : p.credit
+            ? "Complete your deposit"
+            : "Complete payment";
+    const [entry] =
+      await sql`select l.id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${u.id} and l.source_id=coalesce(${p.wallet_topup_id}::uuid,${p.order_id}::uuid) order by l.created_at desc limit 1`;
     return page(
       res,
-      <Shell title={p.plan_snapshot?.name ?? "Wallet funding"}>
-        <article>
-          <p>
-            {p.provider === "mock" ? "Simulated payment" : "Kora test checkout"} · {p.status}
-          </p>
-          <strong>{money(Number(p.amount_minor))}</strong>
-          {p.credit && (
+      <Shell title={title} active="Home" className="funding-page">
+        {success ? (
+          <section className="success-screen">
+            <span className="success-icon">
+              <Check aria-hidden size={44} />
+            </span>
+            <h2>{title}</h2>
             <p>
-              {money(Number(p.credit))} credit + {money(p.fee_minor)} fee
+              {p.credit
+                ? `${balanceText(Number(p.credit))} has been added to your wallet.`
+                : "Your plan and device coupons are ready."}
             </p>
-          )}
-          <small>{ref}</small>
-          {p.review && <p role="alert">Under review. Contact support before retrying.</p>}
-          {p.status === "pending" &&
-            (p.provider === "mock" ? (
-              <form method="post" action={`/payments/${ref}/simulate`} className="quick-actions">
-                <Fields csrf={req.cookies.eshiet_csrf} />
-                <button name="result" value="succeeded" className="button">
-                  Simulate success
-                </button>
-                <button name="result" value="failed" className="button outline">
-                  Simulate failure
-                </button>
-              </form>
-            ) : (
-              p.checkout_url && (
-                <a className="button" href={p.checkout_url}>
-                  Continue to Kora
-                </a>
-              )
-            ))}
-          <p>
-            <a href={p.credit ? "/wallet" : "/dashboard"}>
-              Return to {p.credit ? "wallet" : "dashboard"}
+            <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
+            <a className="button wide" href={p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
+              {p.credit ? "Done" : "View coupons"}
             </a>
-          </p>
-        </article>
+            {entry && (
+              <a className="text-link" href={`/transactions/${entry.id}`}>
+                View receipt
+              </a>
+            )}
+          </section>
+        ) : failed || p.review ? (
+          <>
+            <Empty
+              title={p.review ? "We're reviewing this payment" : "Your payment did not complete"}
+              href={p.review ? "/support" : "/wallet"}
+              action={p.review ? "Contact support" : "Try again"}
+            >
+              {p.review
+                ? "Please contact support before making another payment."
+                : "Check your payment details and try again. Your wallet is credited only after a verified payment."}
+            </Empty>
+            <Details
+              rows={[
+                ["Amount", balanceText(Number(p.amount_minor))],
+                ["Reference", ref],
+                ["Status", p.status],
+              ]}
+            />
+          </>
+        ) : (
+          <>
+            <section className="payment-amount">
+              <p>You're adding</p>
+              <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
+              <Status value={p.status} />
+            </section>
+            <section className="card">
+              <header className="section-heading">
+                <h2>
+                  <CreditCard aria-hidden size={20} /> Payment details
+                </h2>
+              </header>
+              <Details
+                rows={[
+                  ["Amount to pay", balanceText(Number(p.amount_minor))],
+                  ["Wallet credit", balanceText(Number(p.credit ?? 0))],
+                  ["Processing fee", balanceText(Number(p.fee_minor ?? 0))],
+                  ["Provider", p.provider === "mock" ? "Local payment simulator" : "Kora checkout"],
+                ]}
+              />
+              <div className="copy-reference">
+                <small>Payment reference</small>
+                <span>{ref}</span>
+                <button
+                  className="icon-button"
+                  type="button"
+                  data-copy=""
+                  aria-label="Copy payment reference"
+                >
+                  <Copy aria-hidden size={18} />
+                </button>
+              </div>
+            </section>
+            {p.provider === "mock" ? (
+              <section className="notice">
+                <h2>Test payment</h2>
+                <p>This is the local simulator. No bank transfer or real card charge takes place.</p>
+                <form method="post" action={`/payments/${ref}/simulate`} className="form">
+                  <Fields csrf={req.cookies.eshiet_csrf} />
+                  <button name="result" value="succeeded" className="button">
+                    Simulate success
+                  </button>
+                  <button name="result" value="failed" className="button outline">
+                    Simulate failure
+                  </button>
+                </form>
+              </section>
+            ) : (
+              <>
+                <p className="notice">
+                  Continue to secure checkout for the payment methods offered by the provider. Bank
+                  details and expiry, if available, are shown there.
+                </p>
+                {p.checkout_url && (
+                  <a className="button wide" href={p.checkout_url}>
+                    Continue to secure payment
+                  </a>
+                )}
+                <form method="post" action={`/payments/${ref}/check`}>
+                  <Fields csrf={req.cookies.eshiet_csrf} />
+                  <button className="button outline wide">I have made the payment</button>
+                </form>
+              </>
+            )}
+            <p className="muted center">Your balance updates only when the provider verifies payment.</p>
+          </>
+        )}
+        <a className="text-link" href="/dashboard">
+          Back to wallet
+        </a>
       </Shell>,
-      "Payment",
+      title,
     );
+  });
+  app.post("/payments/:reference/check", async (req, res) => {
+    const u = await verified(req);
+    const { reference: ref } = reference.parse(req.params);
+    await paymentFor(ref, u.id);
+    await reconcile(ref);
+    return res.redirect(`/payments/${ref}`, 303);
   });
   app.post("/payments/:reference/simulate", async (req, res) => {
     check(provider === "mock", "Simulation disabled.", 404);
@@ -220,7 +307,7 @@ export function registerPaymentRoutes(app: App) {
       final.status !== "succeeded" || final.review
         ? `/payments/${ref}`
         : p.credit
-          ? "/wallet"
+          ? `/payments/${ref}`
           : "/dashboard#coupons",
       303,
     );

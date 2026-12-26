@@ -24,6 +24,8 @@ const run = (...args) =>
       DATABASE_URL: db.href,
       ORIGIN: "http://localhost:3000",
       PAYMENT_PROVIDER: "mock",
+      RESEND_API_KEY: "",
+      EMAIL_FROM: "",
       TOPUP_MIN: "",
       TOPUP_MAX: "",
       TOPUP_FEE: "",

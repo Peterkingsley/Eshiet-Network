@@ -2,9 +2,9 @@ import { z } from "zod";
 import { current, member, staff, audit } from "./access.js";
 import { sql, check } from "./core.js";
 import { page, type App } from "./http.js";
-import { Fields, Shell, date } from "./ui.js";
+import { Details, Empty, Fields, Shell, date } from "./ui.js";
 import { support } from "./operations.js";
-import { ArrowLeft, BookOpen, Mail, MessageCircle, Phone } from "lucide-react";
+import { BookOpen, MessageCircle } from "lucide-react";
 const message = z
   .string()
   .trim()
@@ -37,47 +37,147 @@ export function supportRoutes(app: App) {
       "Terms and privacy",
     ),
   );
+  app.get("/help", async (_req, res) =>
+    page(
+      res,
+      <Shell title="Help center">
+        <p className="page-intro">A little help to keep you connected.</p>
+        <div className="faq-list">
+          {[
+            [
+              "How do I fund my wallet?",
+              "Open Fund from your wallet, enter an amount and complete payment. Your wallet is credited only when payment is verified. Funding does not buy a plan.",
+            ],
+            [
+              "How many coupons do I get?",
+              "Daily includes one device coupon. Weekly and monthly include two coupons, each for a different device. You can gift the second coupon.",
+            ],
+            [
+              "When does my plan start?",
+              "Validity starts when your payment is verified, not when a coupon is claimed. Renew after the current plan expires.",
+            ],
+            [
+              "How do I claim a coupon?",
+              "Open Claim coupon on the device you want to connect, select an available Wi-Fi site, then enter your code. Each claimed coupon is permanently bound to that device.",
+            ],
+            [
+              "My activation is pending. What next?",
+              "Return to the claim screen on the same device and retry activation. Contact support if it stays pending.",
+            ],
+            [
+              "Can I withdraw my wallet balance?",
+              "Wallet credit is for Eshiet services. Cash withdrawals and peer transfers are unavailable.",
+            ],
+            [
+              "Is this a live internet service?",
+              "This application currently uses a simulated gateway and test payment environment. No real internet access is provisioned by the simulator.",
+            ],
+          ].map(([q, a]) => (
+            <details key={q}>
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+        <a className="button" href="/support">
+          Still need help?
+        </a>
+      </Shell>,
+      "Help center",
+    ),
+  );
   app.get("/support", async (req, res) => {
     const u = await current(req);
     const rows = u
-      ? await sql`select * from support_requests where user_id=${u.id} order by created_at desc`
+      ? await sql`select id,message,created_at,closed_at from support_requests where user_id=${u.id} order by created_at desc`
       : [];
     return page(
       res,
-      <Shell title="Help & Support" hideTitle>
-        <section className="support-page">
-          <header className="simple-page-header"><a href="/dashboard" aria-label="Back"><ArrowLeft /></a><h2>Help &amp; Support</h2><span /></header>
-          <h3>Chat</h3>
-          <div className="support-option-card"><span className="response-badge">Avg. response time: 1 min</span><a href="/coming-soon"><span className="support-icon chat"><MessageCircle /></span><span><strong>Support Chat</strong><small>Start a conversation on live chat</small></span></a><a href="/coming-soon"><span className="support-icon whatsapp"><MessageCircle /></span><span><strong>WhatsApp</strong><small>Start a conversation on WhatsApp</small></span></a></div>
-          <h3>Call</h3>
-          <div className="support-option-card support-contact"><span className="response-badge">Avg. response time: 2 min</span><strong>Eshiet Network Support</strong><a className="support-action" href="/coming-soon"><Phone /> Call</a></div>
-          <h3>Email</h3>
-          <div className="support-option-card support-contact"><span className="response-badge">Avg. response time: 12 hrs</span><strong>support@eshiet.network</strong><a className="support-action" href="mailto:support@eshiet.network"><Mail /> Email</a></div>
-          <h3>Support</h3>
-          <div className="support-portal-card"><BookOpen /><div><strong>Eshiet Support Portal</strong><p>Read articles and FAQs about payments, coupons and connecting your device.</p><a href="/coming-soon">Read now ›</a></div></div>
-          <h3 id="form">Contact support</h3>
-        {u ? (
-          <form className="form" method="post">
-            <Fields csrf={req.cookies.eshiet_csrf} />
-            <label>
-              Describe the issue without passwords, payment details or codes
-              <textarea name="message" required minLength={3} maxLength={1500} />
-            </label>
-            <button className="button">Open support request</button>
-          </form>
-        ) : (
-          <a href="/login">Log in to contact support</a>
-        )}
-        {rows.map((r) => (
-          <article key={r.id}>
-            <small>{date(r.created_at)}</small>
-            <p>{r.message}</p>
-            {r.reply ?? "Awaiting review"}
-          </article>
-        ))}
+      <Shell title="Help & support" active="Profile">
+        <p className="page-intro">Let's get you back to what matters.</p>
+        <a className="card row-link" href="/help">
+          <BookOpen aria-hidden />
+          <span>
+            <strong>Find an answer</strong>
+            <small>Payments, plans, coupons and devices</small>
+          </span>
+          <span>→</span>
+        </a>
+        <section className="card">
+          <MessageCircle aria-hidden />
+          <h2>Contact support</h2>
+          <p>Tell us what happened. Never include passwords, full card details or coupon codes.</p>
+          {u ? (
+            <form className="form" method="post">
+              <Fields csrf={req.cookies.eshiet_csrf} />
+              <label>
+                How can we help?
+                <textarea name="message" required minLength={3} maxLength={1500} rows={5} />
+              </label>
+              <button className="button">Open support request</button>
+            </form>
+          ) : (
+            <a className="button" href="/login">
+              Log in to contact support
+            </a>
+          )}
         </section>
+        {u && (
+          <section>
+            <h2>Your support requests</h2>
+            {rows.length ? (
+              rows.map((r) => (
+                <a className="card row-link" key={r.id} href={`/support/${r.id}`}>
+                  <span>
+                    <strong>
+                      {r.message.slice(0, 85)}
+                      {r.message.length > 85 ? "…" : ""}
+                    </strong>
+                    <small>{date(r.created_at)}</small>
+                  </span>
+                  <b>{r.closed_at ? "Replied" : "Open"}</b>
+                </a>
+              ))
+            ) : (
+              <Empty title="No support requests yet">Any requests you open will appear here.</Empty>
+            )}
+          </section>
+        )}
       </Shell>,
       "Support",
+    );
+  });
+  app.get("/support/:id", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const [ticket] = await sql`select * from support_requests where id=${id} and user_id=${u.id}`;
+    check(ticket, "Support request not found.", 404);
+    return page(
+      res,
+      <Shell title="Support request" active="Profile">
+        <Details
+          rows={[
+            ["Reference", ticket.id],
+            ["Opened", date(ticket.created_at)],
+            ["Status", ticket.closed_at ? "Replied" : "Awaiting review"],
+          ]}
+        />
+        <article className="card">
+          <h2>Your message</h2>
+          <p className="preserve-lines">{ticket.message}</p>
+        </article>
+        <article className="card">
+          <h2>Support response</h2>
+          <p className="preserve-lines">
+            {ticket.reply ?? "Your request is awaiting review. A response will appear here."}
+          </p>
+        </article>
+        <a className="button outline" href="/support">
+          Back to support
+        </a>
+      </Shell>,
+      "Support ticket",
     );
   });
   app.post("/support", async (req, res) => {

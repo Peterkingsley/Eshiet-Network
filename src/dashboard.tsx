@@ -1,188 +1,607 @@
-import { Wifi, Ticket, Wallet, Headset, Bell, RefreshCw, Layers, MoreHorizontal, UserRound, ArrowLeft, Download, SlidersHorizontal, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Check, Download, Share2, Smartphone, Ticket, Wifi } from "lucide-react";
+import { z } from "zod";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
-import { money, plans } from "./core.js";
-import { history } from "./payments.js";
+import { check, money, plans, sql } from "./core.js";
+import { history, ledger } from "./payments.js";
+import { balanceText, duration, MobileWallet, TransactionRows } from "./product-ui.js";
 import { page, type App } from "./http.js";
-import { date, Fields, Shell } from "./ui.js";
+import { date, Details, Empty, Shell, Status } from "./ui.js";
+
+export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof purchased>> }) {
+  return (
+    <section id="coupons">
+      <header className="section-heading">
+        <h2>My coupons</h2>
+        <a href="/portal">Claim coupon →</a>
+      </header>
+      {!coupons.length && (
+        <Empty title="Your connection starts here" href="/buy" action="Choose a plan">
+          Buy a plan to receive your device coupons.
+        </Empty>
+      )}
+      <div className="coupon-grid">
+        {coupons.map((c, i) => (
+          <article className="coupon-card" key={c.id}>
+            <header className="section-heading">
+              <h3>
+                <Ticket aria-hidden size={18} /> Device coupon {i + 1}
+              </h3>
+              <Status value={c.state} />
+            </header>
+            <small>Expires {date(c.expires_at)}</small>
+            {c.code ? (
+              <div className="coupon">
+                <code>{c.code}</code>
+                <button className="button compact outline" data-copy="" aria-live="polite">
+                  Copy
+                </button>
+              </div>
+            ) : (
+              <p>•••• {c.suffix}</p>
+            )}
+            {c.state === "unclaimed" ? (
+              <a className="button" href="/portal">
+                Claim on this device
+              </a>
+            ) : (
+              <a href={c.state === "pending" ? "/portal" : "/devices"}>
+                {c.state === "pending" ? "Retry activation" : "View devices"} →
+              </a>
+            )}
+          </article>
+        ))}
+      </div>
+      {coupons.length > 0 && (
+        <p className="muted">
+          Each coupon connects one device. Weekly and monthly plans include two coupons; claim the second
+          on another device or give it to someone you choose.
+        </p>
+      )}
+    </section>
+  );
+}
 export function dashboardRoutes(app: App) {
   app.get("/api/v1/me/subscriptions", async (req) => subscriptions((await member(req)).id));
   app.get("/api/v1/me/devices", async (req) => devices((await member(req)).id));
-  app.get("/devices", async (req, res) => {
-    const u = await current(req);
-    if (!u) return res.redirect("/login");
-    const bound = await devices(u.id);
-    return page(res, <Shell title="My devices" active="Home"><p>Devices connected to your Eshiet Network subscriptions.</p><h2>My devices</h2>{bound.length ? bound.map((d) => <article key={d.id}>Device {d.alias} · {d.state}<small>Last seen {date(d.last_seen_at)} · Expires {date(d.expires_at)}</small></article>) : <p>No device claims yet.</p>}<a className="button" href="/dashboard">Back to dashboard</a></Shell>, "My devices");
-  });
-  app.get("/history", async (req, res) => {
-    const u = await current(req);
-    if (!u) return res.redirect("/login");
-    const [payments, subs] = await Promise.all([history(u.id), subscriptions(u.id)]);
-    return page(res, <Shell title="Transaction history" active="Home"><section className="transaction-page"><header className="transaction-header"><a href="/dashboard" aria-label="Back"><ArrowLeft /></a><h2>Transactions</h2><span><Download /><SlidersHorizontal /></span></header><div className="transaction-tabs"><b>Past</b><span>Upcoming</span></div><h3>Recent activity</h3><div className="transaction-card">{payments.length ? payments.map((p) => { const credit = p.status === "succeeded" && p.label === "Wallet funding"; return <article className="transaction-row" key={p.provider_reference}><span className={`transaction-icon ${credit ? "credit" : "debit"}`}>{credit ? <ArrowDownLeft /> : <ArrowUpRight />}</span><div><strong>{p.label}</strong><small>{credit ? "Wallet funding" : "Subscription payment"}</small></div><div className={`transaction-amount ${credit ? "credit" : "debit"}`}><b>{credit ? "+" : "-"}{money(Number(p.amount_minor))}</b><small>{credit ? "Credit" : "Debit"}</small></div></article>; }) : <p>No transactions yet.</p>}</div><h3>Subscriptions</h3><div className="transaction-card">{subs.length ? subs.map((s) => <article className="transaction-row" key={s.id}><span className="transaction-icon debit"><Wifi /></span><div><strong>{s.plan.name}</strong><small>{s.state} · {date(s.starts_at)}</small></div><div className="transaction-amount debit"><b>-{money(s.plan.price)}</b><small>Debit</small></div></article>) : <p>No subscriptions yet.</p>}</div></section></Shell>, "Transaction history");
-  });
   app.get("/dashboard", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
-    const [wallet, subs, coupons, offers, payments] = await Promise.all([
+    const [wallet, entries, subs, coupons] = await Promise.all([
       walletFor(u.id),
+      ledger(u.id),
       subscriptions(u.id),
       purchased(u.id),
-      plans(),
-      history(u.id),
     ]);
     const active = subs.find((s) => s.state === "active");
     return page(
       res,
-      <Shell title={`Hello, ${u.full_name.split(" ")[0]}.`} active="Home">
-        <section className="mobile-home" aria-label="Eshiet Network mobile home">
-          <header className="mobile-home-header"><a className="mobile-brand" href="/dashboard"><span className="mobile-brand-mark">✦</span><strong>Eshiet</strong></a><div><a href="/notifications" aria-label="Notifications"><Bell /></a><a href="/profile" aria-label="Profile"><UserRound /></a></div></header>
-          <div className="mobile-balance-heading"><span>Wallet balance</span><a href="/wallet">Fund wallet <span>›</span></a></div>
-          <strong className="mobile-balance">{money(wallet.balance)}</strong>
-          <div className="mobile-feature-cards">
-            <a href="/buy"><span>◌</span><b>Daily plan</b><strong>₦700</strong></a>
-            <a href="/buy"><span>◉</span><b>Weekly plan</b><strong>₦3,500</strong></a>
-            <a href="/buy"><span>◒</span><b>Monthly plan</b><strong>₦10,000</strong></a>
+      <Shell title="Wallet" active="Home" hideTitle className="dashboard-page">
+        <div className="dashboard-layout">
+          <MobileWallet
+            name={u.full_name}
+            balance={wallet.balance}
+            frozen={wallet.frozen}
+            entries={entries}
+          />
+          <div className="dashboard-secondary">
+            <section className="card subscription-card">
+              <Wifi aria-hidden />
+              <p className="eyebrow">YOUR CONNECTION</p>
+              <h2>{active ? `${active.plan.name} unlimited` : "Ready when you are"}</h2>
+              {active ? (
+                <>
+                  <p className="countdown" data-countdown={new Date(active.expires_at).toISOString()}>
+                    Expires {date(active.expires_at)}
+                  </p>
+                  <a href={`/subscriptions/${active.id}`}>Manage subscription →</a>
+                </>
+              ) : (
+                <>
+                  <p>Unlimited data. Daily, weekly or monthly. Choose what works for you.</p>
+                  <a className="button" href="/buy">
+                    Explore plans
+                  </a>
+                </>
+              )}
+            </section>
+            <div className="link-list">
+              <a href="/devices">
+                <Smartphone aria-hidden size={18} />
+                My devices <span>→</span>
+              </a>
+              <a href="/history">
+                Transaction history <span>→</span>
+              </a>
+              <a href="/support">
+                Help &amp; support <span>→</span>
+              </a>
+              {u.role !== "customer" && (
+                <a href="/admin">
+                  Staff dashboard <span>→</span>
+                </a>
+              )}
+            </div>
           </div>
-          <div className="mobile-action-strip"><a href="/portal"><span>⌁</span>Claim coupon</a><a href="/wallet"><span>＋</span>Fund wallet</a><a href="/devices"><span>↓</span>Devices</a><a href="/support"><span>•••</span>More</a></div>
-          <section className="mobile-transactions"><header><h2>Recent activity</h2><a href="/history">View all ›</a></header>{payments.length ? payments.slice(0, 4).map((p) => <a className="mobile-transaction" href={`/payments/${p.provider_reference}`} key={p.provider_reference}><span className="mobile-transaction-icon">{p.status === "succeeded" ? "↗" : "•"}</span><span><b>{p.label}</b><small>{p.label === "Wallet funding" ? "Wallet funding" : "Subscription payment"}</small></span><strong>{p.status === "succeeded" && p.label === "Wallet funding" ? "+" : "-"}{money(Number(p.amount_minor))}</strong></a>) : <p className="mobile-empty">No transactions yet.</p>}</section>
-        </section>
-        <div className="dashboard-top-actions">
-          <a href="/notifications" aria-label="Notifications"><Bell size={21} /></a>
-          <a href="/support" aria-label="Support"><Headset size={21} /></a>
         </div>
-        <section className="reference-dashboard" aria-label="Eshiet Network home">
-          <header className="reference-profile">
-            <a className="reference-avatar" href="/profile" aria-label="Open profile">{u.full_name.slice(0, 1).toUpperCase()}</a>
-            <div><strong>Hello, {u.full_name.split(" ")[0]}</strong></div>
-            <a href="/notifications" aria-label="Notifications"><Bell aria-hidden /></a><a href="/support" aria-label="Support"><Headset aria-hidden /></a>
-          </header>
-          <section className="reference-banners" data-carousel aria-label="Promotions">
-            <a className="reference-banner banner-one" href="/buy"><small>ESHiet NETWORK</small><b>Stay connected.<br />Choose your plan.</b><span>View plans</span></a>
-            <a className="reference-banner banner-two" href="/wallet"><small>WALLET SANDBOX</small><b>Fund your wallet<br />in seconds.</b><span>Open wallet →</span></a>
-            <a className="reference-banner banner-three" href="/portal"><small>COMMUNITY WI-FI</small><b>Claim access<br />on your device.</b><span>Open portal →</span></a>
+        <CouponList coupons={coupons} />
+      </Shell>,
+      "Wallet",
+    );
+  });
+  app.get("/history", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const query = z
+      .object({
+        type: z.enum(["all", "funding", "purchases"]).default("all"),
+        q: z.string().trim().max(100).default(""),
+      })
+      .parse(req.query);
+    const [entries, payments] = await Promise.all([ledger(u.id), history(u.id)]);
+    const filtered = entries.filter(
+      (e) =>
+        (query.type === "all" ||
+          e.entry_type === (query.type === "funding" ? "topup_credit" : "purchase_debit")) &&
+        `${e.source_id} ${e.entry_type} ${money(Number(e.amount_minor))} ${date(e.created_at)}`
+          .toLowerCase()
+          .includes(query.q.toLowerCase()),
+    );
+    const credits = entries.reduce((s, e) => s + Math.max(0, Number(e.amount_minor)), 0);
+    const debits = entries.reduce((s, e) => s + Math.abs(Math.min(0, Number(e.amount_minor))), 0);
+    return page(
+      res,
+      <Shell title="Transaction history" active="Home">
+        <p className="page-intro">Your deposits and bundle purchases, all in one place.</p>
+        <nav className="segmented" aria-label="Transaction filters">
+          {[
+            ["all", "All"],
+            ["funding", "Funding"],
+            ["purchases", "Purchases"],
+          ].map(([value, label]) => (
+            <a
+              key={value}
+              href={`/history?type=${value}&q=${encodeURIComponent(query.q)}`}
+              aria-current={query.type === value ? "page" : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <form className="search-form" method="get">
+          <input type="hidden" name="type" value={query.type} />
+          <label className="sr-only" htmlFor="transaction-search">
+            Search transactions
+          </label>
+          <input
+            id="transaction-search"
+            type="search"
+            name="q"
+            placeholder="Search reference, amount or date"
+            defaultValue={query.q}
+          />
+          <button className="button compact">Search</button>
+        </form>
+        <div className="summary-grid">
+          <article>
+            <span>Total funded &amp; credited</span>
+            <strong>{money(credits)}</strong>
+          </article>
+          <article>
+            <span>Total spent &amp; debited</span>
+            <strong>{money(debits)}</strong>
+          </article>
+        </div>
+        <section className="card">
+          <h2>Completed transactions</h2>
+          {filtered.length ? (
+            <TransactionRows entries={filtered} />
+          ) : (
+            <Empty title="No transactions found" href="/history" action="Clear filters">
+              Your matching transactions will appear here.
+            </Empty>
+          )}
+        </section>
+        {query.type === "all" && payments.some((p) => p.status !== "succeeded") && (
+          <section>
+            <h2>Payment updates</h2>
+            {payments
+              .filter((p) => p.status !== "succeeded")
+              .map((p) => (
+                <a
+                  className="card row-link"
+                  key={p.provider_reference}
+                  href={`/payments/${p.provider_reference}`}
+                >
+                  <span>
+                    {p.label}
+                    <small>{date(p.created_at)}</small>
+                  </span>
+                  <Status value={p.status} />
+                  <b>{money(Number(p.amount_minor))}</b>
+                </a>
+              ))}
           </section>
-          <div className="reference-dots"><span className="sr-only">Banner 1 of 3</span><b /><i /><i /></div>
-          <div className="reference-balance"><span>Wallet balance</span><strong>{money(wallet.balance)}</strong><button type="button" data-refresh aria-label="Refresh wallet balance"><RefreshCw size={18} aria-hidden /></button></div>
-          <div id="marketplace" className="reference-heading"><i /> <h2>Marketplace</h2> <i /></div>
-          <div className="reference-tabs"><b>Hot</b><span>Plans</span><span>Fun</span><span>Finance</span></div>
-          <div className="reference-marketplace">
-            <a href="/portal"><span className="market-icon market-icon-1"><Ticket /></span><b>Claim coupon</b><small>Open</small></a>
-            <a href="/devices"><span className="market-icon market-icon-2"><Wifi /></span><b>My devices</b><small>Open</small></a>
-            <a href="/history"><span className="market-icon market-icon-3"><Layers /></span><b>History</b><small>Open</small></a>
-            <a href="/buy"><span className="market-icon market-icon-4"><Wifi /></span><b>Daily plan</b><small>₦700</small></a>
-            <a href="/buy"><span className="market-icon market-icon-5"><Wifi /></span><b>Weekly plan</b><small>₦3,500</small></a>
-            <a href="/buy"><span className="market-icon market-icon-6"><Wifi /></span><b>Monthly plan</b><small>₦10,000</small></a>
-            {/* [
-              ["Daily plan", "₦700", "/buy"], ["Weekly plan", "₦3,500", "/buy"], ["Monthly plan", "₦10,000", "/buy"], ["Wallet", "Fund", "/wallet"],
-              ["My devices", "Access", "/devices"], ["Support", "Help", "/support"], ["Marketplace", "Soon", "/marketplace"], ["Profile", "Account", "/profile"],
-            */}
-          </div>
-          <div className="reference-fab"><a href="/buy" aria-label="Quick actions"><MoreHorizontal size={27} /></a></div>
+        )}
+      </Shell>,
+      "Transaction history",
+    );
+  });
+  app.get("/transactions/:id", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const [entry] =
+      await sql`select * from (select l.*,sum(amount_minor) over(order by l.created_at,l.id) as balance_after from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${u.id}) e where e.id=${id}`;
+    check(entry, "Transaction not found.", 404);
+    const [payment] =
+      await sql`select p.provider_reference,p.provider,p.status,p.review,p.amount_minor as total,t.fee_minor from payments p join wallet_topups t on t.id=p.wallet_topup_id where t.user_id=${u.id} and t.id=${entry.source_id} and ${entry.entry_type}='topup_credit'`;
+    const credit = Number(entry.amount_minor) > 0;
+    const amount = Math.abs(Number(entry.amount_minor));
+    const receiptRows: [string, string][] = [
+      ["Reference", payment?.provider_reference ?? entry.source_id],
+      [
+        "Payment method",
+        entry.entry_type === "purchase_debit"
+          ? "Eshiet wallet"
+          : payment?.provider === "mock"
+            ? "Simulated payment"
+            : (payment?.provider ?? "Wallet adjustment"),
+      ],
+      ["Date", date(entry.created_at)],
+      ["Amount", balanceText(amount)],
+      ["Fee", payment ? balanceText(Number(payment.fee_minor ?? 0)) : "No wallet transaction fee"],
+      [credit ? "Total credited" : "Total debit", balanceText(amount)],
+    ];
+    if (payment) receiptRows.push(["Total paid", balanceText(Number(payment.total))]);
+    return page(
+      res,
+      <Shell title="Transaction details" active="Home" className="receipt-page">
+        <section className="receipt-hero">
+          <span className="status">{credit ? "↓ Credit" : "↑ Debit"}</span>
+          <strong className="amount">{balanceText(amount)}</strong>
+          <Status
+            value={
+              payment?.review
+                ? "under_review"
+                : payment?.status === "reversed"
+                  ? "reversed"
+                  : "completed"
+            }
+          />
+          <p>{date(entry.created_at)}</p>
         </section>
-        <section className="ribbon">
-          <div>
-            <h2>
-              One plan.
-              <br />
-              Stay connected.
-            </h2>
-          </div>
-          <Wifi aria-hidden strokeWidth={1.8} />
-        </section>
-        <div className="tiles">
-          <article>
-            <Wallet aria-hidden /> Wallet balance<strong>{money(wallet.balance)}</strong>
-            {wallet.frozen && <p>Frozen for review</p>}
-            <a href="/wallet">Fund wallet</a>
-          </article>
-          <article>
-            <Wifi aria-hidden /> Subscription<strong>{active?.plan.name ?? "No active plan"}</strong>
-            {active ? (
-              <small>
-                <span className="countdown" data-countdown={new Date(active.expires_at).toISOString()}>Calculating time left…</span>
-              </small>
-            ) : (
-              <a href="/buy">Buy subscription →</a>
-            )}
-          </article>
-        </div>
-        <div className="quick-actions">
-          <a href="/portal" className="button">
-            <Ticket size={20} /> Claim coupon
-          </a>
-          <a href="/devices" className="button outline">
-            My devices
-          </a>
-          <a href="/history" className="button outline">
-            History
-          </a>
-        </div>
-        <section id="get-started" className="onboarding">
-          <div>
-            <h2>Your connection, in three steps.</h2>
-          </div>
-          <ol>
-            <li><b>1</b><span><strong>Choose a plan</strong></span></li>
-            <li><b>2</b><span><strong>Fund your wallet</strong></span></li>
-            <li><b>3</b><span><strong>Claim your coupon</strong></span></li>
+        <section className="card">
+          <ol className="payment-progress">
+            {[
+              "Initiated",
+              "Processed",
+              entry.entry_type === "topup_credit"
+                ? "Wallet credited"
+                : entry.entry_type === "purchase_debit"
+                  ? "Plan purchased"
+                  : "Wallet adjusted",
+            ].map((label) => (
+              <li key={label}>
+                <span>
+                  <Check aria-hidden size={18} />
+                </span>
+                {label}
+              </li>
+            ))}
           </ol>
         </section>
-        <section id="coupons">
-          <h2>My coupons</h2>
-          {!coupons.length && <p>Your codes will appear here after payment.</p>}
-          {coupons.map((c) => (
-            <article key={c.id}>
-              <b>
-                {c.state === "authorized"
-                  ? "Claimed · simulated access"
-                  : c.state === "pending"
-                    ? "Claimed · pending activation"
-                    : c.state}
-              </b>
-              <small>Expires {date(c.expires_at)}</small>
-              {c.code ? (
-                <div className="coupon">
-                  <code>{c.code}</code>
-                  <button className="button compact" data-copy="" aria-live="polite">
-                    Copy
-                  </button>
-                </div>
-              ) : (
-                <small>•••• {c.suffix}</small>
-              )}
-            </article>
-          ))}
+        <a className="notice row-link" href="/support">
+          Need help with this transaction? <span>→</span>
+        </a>
+        <div className="receipt-actions">
+          <button type="button" data-share-receipt="">
+            <Share2 aria-hidden />
+            Share
+          </button>
+          <button type="button" data-print="">
+            <Download aria-hidden />
+            Download
+          </button>
+          <a href={credit ? "/wallet" : "/buy"}>
+            <Wifi aria-hidden />
+            {credit ? "Fund again" : "View plans"}
+          </a>
+        </div>
+        <section className="card">
+          <div className="summary-grid">
+            <div>
+              <span>Balance before</span>
+              <strong>{balanceText(Number(entry.balance_after) - Number(entry.amount_minor))}</strong>
+            </div>
+            <div>
+              <span>Balance after</span>
+              <strong>{balanceText(Number(entry.balance_after))}</strong>
+            </div>
+          </div>
+          <Details rows={receiptRows} />
         </section>
-        <section id="available-plans">
-          <h2>Available plans</h2>
-          <div className="plan-mini-grid">
-            {offers.map((plan) => (
-              <article key={plan.id}>
-                <span className="plan-kicker">{plan.days === 1 ? "24 HOURS" : `${plan.days} DAYS`}</span>
-                <h3>{plan.name}</h3>
-                <strong>{money(plan.price)}</strong>
-                <small>{plan.coupons} coupon{plan.coupons === 1 ? "" : "s"}</small>
-                {wallet.balance >= plan.price ? (
-                  <form method="post" action="/orders/wallet">
-                    <Fields csrf={req.cookies.eshiet_csrf} />
-                    <input type="hidden" name="planId" value={plan.id} />
-                    <input type="hidden" name="version" value={plan.version} />
-                    <button className="button compact" type="submit">Purchase</button>
-                  </form>
-                ) : (
-                  <a className="button compact" href="/wallet">Fund wallet</a>
-                )}
-              </article>
+        <a className="button wide" href="/history">
+          Back to history
+        </a>
+        <p className="muted center" role="status" data-share-status="" />
+      </Shell>,
+      "Transaction receipt",
+    );
+  });
+  app.get("/coupons", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    return page(
+      res,
+      <Shell title="My coupons" active="Home">
+        <p className="page-intro">Your data coupons and activation status.</p>
+        <CouponList coupons={await purchased(u.id)} />
+      </Shell>,
+      "My coupons",
+    );
+  });
+  app.get("/devices", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const bound = await devices(u.id);
+    return page(
+      res,
+      <Shell title="My devices" active="Home">
+        <p className="page-intro">Manage the devices you have connected.</p>
+        {bound.length ? (
+          <div className="card-grid">
+            {bound.map((d) => (
+              <a href={`/devices/${d.id}`} key={d.id} className="card device-card">
+                <Smartphone aria-hidden />
+                <h2>Device {d.alias}</h2>
+                <Status value={d.state} />
+                <p>Expires {date(d.expires_at)}</p>
+                <small>Last seen {date(d.last_seen_at)}</small>
+              </a>
             ))}
           </div>
-        </section>
-        <section id="market">
-          <h2>Marketplace</h2>
-          <article className="support-card"><b>Marketplace is coming soon</b><p>Community offers, delivery and local services will be added after the connectivity MVP.</p><a href="/marketplace">See what’s planned →</a></article>
-        </section>
+        ) : (
+          <Empty title="No devices connected" href="/portal" action="Claim a coupon">
+            Claim your coupon on the device you want to connect.
+          </Empty>
+        )}
+        <p className="notice">
+          Coupons are permanently linked to the device used to claim them. Contact support if you need
+          help.
+        </p>
       </Shell>,
-      "Dashboard",
+      "My devices",
+    );
+  });
+  app.get("/devices/:id", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const d = (await devices(u.id)).find((d) => d.id === id);
+    check(d, "Device not found.", 404);
+    return page(
+      res,
+      <Shell title="Device details" active="Home">
+        <section className="plan-summary">
+          <Smartphone aria-hidden size={40} />
+          <h2>Device {d.alias}</h2>
+          <Status value={d.state} />
+        </section>
+        <Details
+          rows={[
+            ["Last seen", date(d.last_seen_at)],
+            ["Access expires", date(d.expires_at)],
+            ["Status", d.state],
+          ]}
+        />
+        <a className="button wide" href="/portal">
+          Reconnect this device
+        </a>
+        <a className="text-link" href="/support">
+          Get help
+        </a>
+      </Shell>,
+      "Device details",
+    );
+  });
+  app.get("/subscriptions", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const subs = await subscriptions(u.id);
+    return page(
+      res,
+      <Shell title="My subscriptions" active="Order">
+        <p className="page-intro">Your plans, validity and connection details.</p>
+        {subs.length ? (
+          subs.map((s) => (
+            <a className="card row-link" key={s.id} href={`/subscriptions/${s.id}`}>
+              <span>
+                <strong>{s.plan.name} unlimited</strong>
+                <small>Expires {date(s.expires_at)}</small>
+              </span>
+              <Status value={s.state} />
+              <span>→</span>
+            </a>
+          ))
+        ) : (
+          <Empty title="Your next connection awaits" href="/buy" action="Explore plans">
+            Choose a daily, weekly or monthly unlimited plan.
+          </Empty>
+        )}
+      </Shell>,
+      "Subscriptions",
+    );
+  });
+  app.get("/subscriptions/:id", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const s = (await subscriptions(u.id)).find((s) => s.id === id);
+    check(s, "Subscription not found.", 404);
+    return page(
+      res,
+      <Shell title="Subscription details" active="Order">
+        <section className="plan-summary">
+          <Wifi aria-hidden size={36} />
+          <h2>{s.plan.name} unlimited</h2>
+          <Status value={s.state} />
+          {s.state === "active" && (
+            <p className="countdown" data-countdown={new Date(s.expires_at).toISOString()}>
+              Expires {date(s.expires_at)}
+            </p>
+          )}
+        </section>
+        <Details
+          rows={[
+            ["Started", date(s.starts_at)],
+            ["Expires", date(s.expires_at)],
+            ["Device coupons", s.plan.coupons],
+            ["Shared speed", `${s.plan.mbps} Mbps`],
+          ]}
+        />
+        {s.state === "active" ? (
+          <p className="notice">Your plan is active. Renewal becomes available after expiry.</p>
+        ) : s.state === "suspended" ? (
+          <p className="notice">Access is suspended. Contact support to review your account.</p>
+        ) : (
+          <a className="button wide" href="/buy">
+            Renew your plan
+          </a>
+        )}
+        <div className="link-list">
+          <a href="/coupons">View coupons →</a>
+          <a href="/devices">My devices →</a>
+          <a href="/support">Contact support →</a>
+        </div>
+      </Shell>,
+      "Subscription details",
+    );
+  });
+  app.get("/plans/:id", async (req, res) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const p = (await plans()).find((p) => p.id === id);
+    check(p, "Plan unavailable.", 404);
+    return page(
+      res,
+      <Shell title={`${p.name} unlimited`} active="Home">
+        <section className="plan-summary">
+          <Wifi aria-hidden size={36} />
+          <h2>Make every day connected.</h2>
+          <strong className="amount">{money(p.price)}</strong>
+          <p>Unlimited data for {duration(p.days)}</p>
+        </section>
+        <Details
+          rows={[
+            ["Duration", duration(p.days)],
+            ["Device coupons", p.coupons],
+            ["Shared speed", `${p.mbps} Mbps`],
+            ["Starts", "When payment is verified"],
+          ]}
+        />
+        <p className="notice">
+          {p.coupons === 1
+            ? "One coupon for one device."
+            : "Two coupons for two different devices. You can gift the second coupon."}{" "}
+          Connect at an available Eshiet Wi-Fi site. Renew after expiry.
+        </p>
+        <a className="button wide" href={`/buy/confirm?planId=${p.id}`}>
+          Choose {p.name}
+        </a>
+      </Shell>,
+      `${p.name} plan`,
+    );
+  });
+  app.get("/orders", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const orders =
+      await sql`select id,plan_snapshot,status,amount_minor,created_at from orders where user_id=${u.id} order by created_at desc`;
+    return page(
+      res,
+      <Shell title="Your orders" active="Order">
+        <p className="page-intro">All your unlimited data purchases.</p>
+        <div className="link-list">
+          <a href="/subscriptions">Manage subscriptions →</a>
+          <a href="/coupons">Coupon history →</a>
+        </div>
+        {orders.length ? (
+          orders.map((o) => (
+            <a className="card row-link" key={o.id} href={`/orders/${o.id}`}>
+              <span>
+                <strong>{o.plan_snapshot.name} unlimited</strong>
+                <small>{date(o.created_at)}</small>
+              </span>
+              <Status value={o.status} />
+              <b>{money(Number(o.amount_minor))}</b>
+            </a>
+          ))
+        ) : (
+          <Empty title="No orders yet" href="/buy" action="Browse plans">
+            Your purchased plans will appear here. Marketplace is coming soon.
+          </Empty>
+        )}
+      </Shell>,
+      "Orders",
+    );
+  });
+  app.get("/orders/:id", async (req, res) => {
+    const u = await current(req);
+    if (!u) return res.redirect("/login");
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const [o] = await sql`select * from orders where id=${id} and user_id=${u.id}`;
+    check(o, "Order not found.", 404);
+    const [s] = await sql`select id from subscriptions where order_id=${id} and user_id=${u.id}`;
+    const coupons = s ? (await purchased(u.id)).filter((c) => c.subscription_id === s.id) : [];
+    const [p] = await sql`select provider_reference from payments where order_id=${id}`;
+    return page(
+      res,
+      <Shell title={o.status === "paid" ? "Purchase successful" : "Order details"} active="Order">
+        <section className="plan-summary">
+          {o.status === "paid" ? (
+            <span className="success-icon">
+              <Check aria-hidden />
+            </span>
+          ) : (
+            <Wifi aria-hidden size={40} />
+          )}
+          <h2>{o.plan_snapshot.name} unlimited</h2>
+          <strong className="amount">{money(Number(o.amount_minor))}</strong>
+          <Status value={o.status} />
+          <p>
+            {o.status === "paid"
+              ? "Your coupons are ready. Claim one on each device you want to connect."
+              : "Your coupons will be available once payment is verified."}
+          </p>
+        </section>
+        <Details
+          rows={[
+            ["Order reference", o.id],
+            ["Payment method", o.payment_method],
+            ["Placed", date(o.created_at)],
+            ["Duration", duration(o.plan_snapshot.days)],
+            ["Coupons", o.plan_snapshot.coupons],
+          ]}
+        />
+        {s ? (
+          <>
+            <CouponList coupons={coupons} />
+            <a className="text-link" href={`/subscriptions/${s.id}`}>
+              View subscription →
+            </a>
+          </>
+        ) : p ? (
+          <a className="button wide" href={`/payments/${p.provider_reference}`}>
+            View payment status
+          </a>
+        ) : (
+          <a className="button" href="/buy">
+            Choose another plan
+          </a>
+        )}
+      </Shell>,
+      "Order details",
     );
   });
 }

@@ -3,14 +3,16 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 import { buildApp } from "../src/app.tsx";
-import { config, sql } from "../src/core.ts";
+import { allowedOrigins, config, sql } from "../src/core.ts";
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROMIUM_PATH || (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined),
 });
 const app = buildApp();
+app.addHook("onError", async (req, _res, error) => console.error(req.routeOptions.url, error.message));
 const origin = await app.listen({ host: "127.0.0.1", port: 0 });
 config.ORIGIN = origin;
+allowedOrigins.add(origin);
 const issues = [];
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, bypassCSP: false });
 const p = await context.newPage();
@@ -29,7 +31,7 @@ const audit = async (path) => {
   await go(path);
   assert.equal(
     await p.evaluate(() => [...document.styleSheets].filter((s) => s.href?.includes("/assets/")).length),
-    2,
+    3,
     path,
   );
   const result = await new AxeBuilder({ page: p })
@@ -41,8 +43,22 @@ const audit = async (path) => {
     await p.setViewportSize({ width, height: 844 });
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))
       issues.push([path, width, "overflow"]);
+    const gradients = await p.evaluate(() =>
+      [...document.querySelectorAll("*")].some((element) =>
+        /gradient\(/.test(getComputedStyle(element).backgroundImage),
+      ),
+    );
+    if (gradients) issues.push([path, width, "gradient"]);
+    if (
+      width === 1440 &&
+      process.env.CAPTURE &&
+      ["/dashboard", "/history", "/buy", "/admin"].includes(path)
+    )
+      await p.screenshot({ path: `test-results/${path.slice(1)}-desktop.png` });
     if (width === 390 && process.env.CAPTURE)
-      await p.screenshot({ path: `test-results/${path.slice(1) || "home"}.png` });
+      await p.screenshot({
+        path: `test-results/${path.slice(1).replaceAll("/", "-").split("?")[0] || "home"}.png`,
+      });
   }
   await p.setViewportSize({ width: 390, height: 844 });
   console.log("Checked", path);
@@ -64,7 +80,15 @@ try {
     "64 catalogue requests, 8 clients, p95 ms",
     Math.ceil(durations.sort((a, b) => a - b)[60]),
   );
-  await audit("/");
+  for (const path of [
+    "/",
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+    "/resend-verification",
+  ])
+    await audit(path);
   await go("/login");
   await p.locator("[name=email]").fill("customer@example.test");
   await p.locator("[name=password]").fill(config.DEMO_PASSWORD);
@@ -73,12 +97,21 @@ try {
   await audit("/dashboard");
   await audit("/wallet");
   await p.locator("[name=amount]").fill("3500");
-  await click("Review funding");
+  await click("Continue");
+  await audit(new URL(p.url()).pathname);
   await click("Simulate success");
-  await p.waitForURL("**/wallet");
+  await p.getByRole("heading", { name: "Deposit successful", exact: true }).last().waitFor();
+  await audit(new URL(p.url()).pathname);
+  await p.getByRole("link", { name: "Done", exact: true }).click();
+  await p.waitForURL("**/dashboard");
   await audit("/buy");
-  await p.getByRole("button", { name: "Pay with wallet" }).nth(1).click();
-  await p.waitForURL("**/dashboard#coupons");
+  await p.getByRole("radio", { name: /Weekly/ }).check();
+  await click("Continue with Weekly");
+  await p.waitForURL("**/buy/confirm?planId=*");
+  await audit(new URL(p.url()).pathname + new URL(p.url()).search);
+  await click("Pay with wallet");
+  await p.waitForURL("**/orders/*");
+  await audit(new URL(p.url()).pathname);
   const codes = await p.locator("code").allTextContents();
   assert.equal(codes.length, 2);
   await go("/portal");
@@ -86,11 +119,39 @@ try {
   await audit("/portal");
   await p.locator("[name=code]").fill(codes[0]);
   await click("Claim coupon");
+  await click("Confirm & activate");
   await p.getByText("Simulated access authorized").waitFor();
   await go("/portal");
   await click("Reconnect or retry activation");
   await p.getByText("Simulated access authorized").waitFor();
+  for (const path of [
+    "/history",
+    "/orders",
+    "/coupons",
+    "/subscriptions",
+    "/devices",
+    "/settings",
+    "/settings/security",
+    "/notifications",
+    "/request-data",
+    "/help",
+    "/support",
+    "/marketplace",
+    "/profile",
+  ])
+    await audit(path);
+  await go("/history");
+  const receipt = await p.locator(".transaction-list a").first().getAttribute("href");
+  await audit(receipt);
+  await p.getByRole("button", { name: "Download", exact: true }).waitFor();
+  await go("/subscriptions");
+  const subscription = await p.locator(".row-link").first().getAttribute("href");
+  await audit(subscription);
+  await go("/devices");
+  const device = await p.locator(".device-card").first().getAttribute("href");
+  await audit(device);
   await audit("/profile");
+  await go("/logout");
   await click("Log out");
   await go("/login");
   await p.locator("[name=email]").fill("friend@example.test");
@@ -98,18 +159,43 @@ try {
   await p.locator("button").click();
   await p.waitForURL("**/dashboard");
   assert.equal(await p.locator("code").count(), 0);
-  await go("/buy");
-  await click("Pay with Kora");
+  await go("/wallet");
+  await p.locator("[name=amount]").fill("700");
+  await click("Continue");
+  await audit(new URL(p.url()).pathname);
   await click("Simulate success");
-  await p.waitForURL("**/dashboard#coupons");
+  await p.getByRole("heading", { name: "Deposit successful", exact: true }).last().waitFor();
+  await audit(new URL(p.url()).pathname);
+  await p.getByRole("link", { name: "Done", exact: true }).click();
+  await p.waitForURL("**/dashboard");
+  await go("/buy");
+  await p.getByRole("radio", { name: /Daily/ }).check();
+  await click("Continue with Daily");
+  await audit(new URL(p.url()).pathname + new URL(p.url()).search);
+  await click("Pay with wallet");
+  await p.waitForURL("**/orders/*");
   assert.equal(await p.locator("code").count(), 1);
   await go("/profile");
+  await go("/logout");
   await click("Log out");
   await go("/login");
   await p.locator("[name=email]").fill("admin@example.test");
   await p.locator("[name=password]").fill(config.DEMO_PASSWORD);
   await p.locator("button").click();
   await p.waitForURL("**/dashboard");
+  for (const view of [
+    "support",
+    "customers",
+    "operations",
+    "coupons",
+    "settings",
+    "payments",
+    "exceptions",
+    "plans",
+    "audit",
+    "sites",
+  ])
+    await audit(`/admin?view=${view}`);
   await audit("/admin");
   await p.locator("summary").filter({ hasText: "Active subscriptions" }).click();
   await p.locator("[name=ids]").first().check();

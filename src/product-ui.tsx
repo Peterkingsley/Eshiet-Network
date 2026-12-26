@@ -1,0 +1,273 @@
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Bell,
+  Infinity as InfinityIcon,
+  Ticket,
+  ReceiptText,
+} from "lucide-react";
+import { money, type Plan } from "./core.js";
+import { Details, Fields, Shell } from "./ui.js";
+
+export const balanceText = (minor: number) =>
+  `₦${(minor / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const duration = (days: number) => (days === 1 ? "24 hours" : `${days} days`);
+export function PlanChooser({
+  offers,
+  balance,
+  selectedId,
+}: {
+  offers: Plan[];
+  balance: number;
+  selectedId?: string;
+}) {
+  const selected =
+    offers.find((p) => p.id === selectedId) ?? offers.find((p) => p.days === 7) ?? offers[0];
+  return (
+    <Shell title="Buy unlimited data" active="Home" className="purchase-page">
+      <p className="page-intro">Choose a plan that works for you.</p>
+      <div className="balance-strip">
+        <span>Wallet balance</span>
+        <strong>{balanceText(balance)}</strong>
+      </div>
+      {selected ? (
+        <form action="/buy/confirm" method="get" data-plan-chooser="" className="form">
+          <fieldset>
+            <legend>Select duration</legend>
+            <div className="plan-options">
+              {offers.map((plan) => (
+                <label className="plan-option" key={plan.id}>
+                  <input
+                    type="radio"
+                    name="planId"
+                    value={plan.id}
+                    defaultChecked={selected.id === plan.id}
+                    data-plan-name={plan.name}
+                    required
+                  />
+                  <span>
+                    <strong>{plan.name}</strong>
+                    <small>
+                      Unlimited data for {duration(plan.days)} · {plan.coupons} device
+                      {plan.coupons === 1 ? "" : "s"}
+                    </small>
+                  </span>
+                  <b>{money(plan.price)}</b>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button className="button" type="submit">
+            Continue with {selected.name}
+          </button>
+          <p className="muted center">You can change your plan before payment.</p>
+        </form>
+      ) : (
+        <p>No plans are available right now.</p>
+      )}
+      <div className="link-list">
+        {offers.map((plan) => (
+          <a href={`/plans/${plan.id}`} key={plan.id}>
+            {plan.name} plan details →
+          </a>
+        ))}
+      </div>
+      <a className="text-link" href="/dashboard">
+        Back to wallet
+      </a>
+    </Shell>
+  );
+}
+export function PurchaseReview({
+  wallet,
+  plan,
+  csrf,
+  active,
+}: {
+  wallet: { balance: number; frozen: boolean };
+  plan: Plan;
+  csrf: string | undefined;
+  active?: boolean;
+}) {
+  const remaining = wallet.balance - plan.price;
+  return (
+    <Shell title="Confirm purchase" active="Home" className="purchase-page">
+      <p className="page-intro">One more step to staying connected.</p>
+      <article className="plan-summary">
+        <InfinityIcon aria-hidden size={32} />
+        <h2>{plan.name} unlimited</h2>
+        <strong className="amount">{money(plan.price)}</strong>
+        <p>
+          {duration(plan.days)} · {plan.coupons} device coupon{plan.coupons === 1 ? "" : "s"}
+        </p>
+      </article>
+      <Details
+        rows={[
+          ["Payment method", "Eshiet wallet"],
+          ["Wallet balance", balanceText(wallet.balance)],
+          ["Total", money(plan.price)],
+          ...(!wallet.frozen && remaining >= 0
+            ? [["Balance after purchase", balanceText(remaining)] as [string, string]]
+            : []),
+        ]}
+      />
+      <p className="notice">
+        Your plan starts when payment is verified. Claim each coupon on the device you want to connect.
+      </p>
+      {active ? (
+        <div className="notice">
+          <h2>You already have an active plan</h2>
+          <p>You can renew after your current plan expires.</p>
+          <a className="button" href="/subscriptions">
+            View subscription
+          </a>
+        </div>
+      ) : wallet.frozen ? (
+        <p role="status">
+          Your wallet is under review. <a href="/support">Contact support</a>.
+        </p>
+      ) : remaining < 0 ? (
+        <div role="status">
+          <p>Add {money(-remaining)} to your wallet to buy this plan.</p>
+          <a className="button" href="/wallet">
+            Fund wallet
+          </a>
+        </div>
+      ) : (
+        <form method="post" action="/orders/wallet">
+          <Fields csrf={csrf} />
+          <input type="hidden" name="planId" value={plan.id} />
+          <input type="hidden" name="version" value={plan.version} />
+          <button className="button wide" type="submit">
+            Pay with wallet
+          </button>
+        </form>
+      )}
+      <a className="text-link" href={`/buy?planId=${plan.id}`}>
+        Change plan
+      </a>
+    </Shell>
+  );
+}
+export type WalletEntry = {
+  id?: string;
+  source_id: string;
+  entry_type: string;
+  amount_minor: string | number;
+  created_at?: Date;
+};
+export function TransactionRows({ entries }: { entries: WalletEntry[] }) {
+  return (
+    <ul className="transaction-list">
+      {entries.map((entry) => {
+        const value = Number(entry.amount_minor);
+        const deposit = entry.entry_type === "topup_credit";
+        const purchase = entry.entry_type === "purchase_debit";
+        const Icon = deposit ? ArrowDownLeft : purchase ? InfinityIcon : ReceiptText;
+        return (
+          <li key={entry.id ?? `${entry.source_id}-${entry.entry_type}`}>
+            <a href={`/transactions/${entry.id ?? entry.source_id}`}>
+              <span className={`transaction-icon ${purchase ? "lime" : ""}`}>
+                <Icon aria-hidden size={20} />
+              </span>
+              <span className="transaction-copy">
+                <strong>
+                  {deposit
+                    ? "Deposit received"
+                    : purchase
+                      ? "Unlimited data bundle"
+                      : "Wallet adjustment"}
+                </strong>
+                <small>
+                  {entry.created_at
+                    ? new Intl.DateTimeFormat("en-GB", {
+                        timeZone: "Africa/Lagos",
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(entry.created_at)
+                    : deposit
+                      ? "Wallet top-up"
+                      : "Bundle purchase"}
+                </small>
+              </span>
+              <strong className={value >= 0 ? "credit" : "debit"}>
+                {value >= 0 ? "+" : "−"}
+                {money(Math.abs(value))}
+              </strong>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+export function MobileWallet({
+  name,
+  balance,
+  frozen,
+  entries,
+}: {
+  name: string;
+  balance: number;
+  frozen: boolean;
+  entries: WalletEntry[];
+}) {
+  const [whole, decimals] = balanceText(balance).split(".");
+  const actions = [
+    { label: "Fund", href: "/wallet", Icon: ArrowUpRight },
+    { label: "Request", href: "/request-data", Icon: ArrowDownLeft },
+    { label: "Plans", href: "/buy", Icon: InfinityIcon },
+    { label: "Coupon", href: "/coupons", Icon: Ticket },
+  ];
+  return (
+    <section className="wallet-overview" aria-label="Eshiet Network wallet">
+      <header className="wallet-header">
+        <a className="wallet-person" href="/profile">
+          <span className="avatar">{name.trim().slice(0, 1).toUpperCase()}</span>
+          <span>
+            <small>Welcome back,</small>
+            <strong>{name.split(" ")[0]}</strong>
+          </span>
+        </a>
+        <a className="icon-button" href="/notifications" aria-label="Notifications">
+          <Bell aria-hidden size={22} />
+        </a>
+      </header>
+      <section className="balance-card">
+        <span>Wallet balance</span>
+        <h1>
+          {whole}
+          <small>.{decimals}</small>
+        </h1>
+        {frozen && <p role="status">Wallet under review</p>}
+        <div className="balance-actions">
+          {actions.map(({ label, href, Icon }) => (
+            <a key={label} href={href}>
+              <span>
+                <Icon aria-hidden size={23} />
+              </span>
+              {label}
+            </a>
+          ))}
+        </div>
+      </section>
+      <section className="wallet-transactions">
+        <header className="section-heading">
+          <h2>Transactions</h2>
+          <a href="/history">View all</a>
+        </header>
+        {entries.length ? (
+          <TransactionRows entries={entries.slice(0, 5)} />
+        ) : (
+          <div className="card">
+            <h3>Your wallet starts here</h3>
+            <p>Add money, then choose an unlimited plan.</p>
+            <a href="/wallet">Fund your wallet →</a>
+          </div>
+        )}
+      </section>
+    </section>
+  );
+}
