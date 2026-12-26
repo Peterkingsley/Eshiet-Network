@@ -1,221 +1,528 @@
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  Globe2,
+  Infinity as InfinityIcon,
+  Menu,
+  ShieldCheck,
+  Smartphone,
+  Ticket,
+  Wallet,
+  Wifi,
+  Zap,
+} from "lucide-react";
 import type { Plan } from "./core.js";
 import { money } from "./core.js";
 
-export function Home({ offers }: { offers: Plan[] }) {
+const features = [
+  {
+    id: "wallet",
+    tab: "Your Eshiet Wallet",
+    eyebrow: "FUND ONCE · CONNECT WHEN YOU CHOOSE",
+    title: "One wallet that keeps you connected",
+    description:
+      "Add money securely, then choose your unlimited data plan. Your balance stays ready for your next connection. Simple funding. Everything in one place.",
+    action: "Create an account",
+    href: "/register",
+  },
+  {
+    id: "plans",
+    tab: "Unlimited Data Plans",
+    eyebrow: "YOUR DAY · YOUR WEEK · YOUR MONTH",
+    title: "Unlimited data that fits your life",
+    description:
+      "Choose Daily, Weekly or Monthly. Pay from your Eshiet wallet and receive your device coupons once payment is verified. Your plan, on your schedule.",
+    action: "Explore our plans",
+    href: "#plans",
+  },
+  {
+    id: "coupons",
+    tab: "Simple Device Coupons",
+    eyebrow: "YOUR COUPON · YOUR DEVICE · YOUR CONNECTION",
+    title: "A little code. A world of connection.",
+    description:
+      "Daily comes with one device coupon. Weekly and Monthly give you two. Claim on the device you want to connect, or give the second coupon to someone you choose.",
+    action: "See how it works",
+    href: "#how",
+  },
+  {
+    id: "devices",
+    tab: "Your Connected Devices",
+    eyebrow: "ONE PLACE · ALL YOUR CONNECTIONS",
+    title: "Keep your connections close",
+    description:
+      "Find your device coupons, check your plan's validity and manage your connected devices from your account. Less searching. More time for what matters.",
+    action: "Open your account",
+    href: "/login",
+  },
+];
+function Brand() {
   return (
-    <>
-      <div className="landing-utility"><div><a href="/">Personal</a><a href="#plans">Plans</a><a href="#how">How it works</a><a href="/support">Support</a></div></div>
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Eshiet Network home">
-          <span className="mark">
-            <i />
-            <i />
-            <i />
-            <i />
+    <a className="lp-brand" href="/" aria-label="Eshiet Network home">
+      <span>
+        <Wifi aria-hidden />
+      </span>
+      <b>
+        eshiet <small>network</small>
+      </b>
+    </a>
+  );
+}
+function Photo({ name, label }: { name: string; label: string }) {
+  return <div className={`lp-photo lp-photo-${name}`} role="img" aria-label={label} />;
+}
+function Phone({ variant = "wallet" }: { variant?: "wallet" | "plans" }) {
+  return (
+    <div className={`lp-phone lp-device-${variant}`} aria-hidden="true">
+      <div className="lp-phone-status">
+        <b>9:41</b>
+        <span className="lp-phone-island" />
+        <span>▮▮▮ ▰</span>
+      </div>
+      <div className="lp-phone-brand">
+        <Wifi />
+        <b>ESHIET</b>
+        <span className="lp-mini-avatar">A</span>
+      </div>
+      <div className="lp-phone-balance">
+        <small>Wallet balance</small>
+        <strong>₦24,850.00</strong>
+        <div>
+          <span>
+            <ArrowUpRight />
+            Fund
           </span>
           <span>
-            Eshiet <small>NETWORK</small>
+            <ArrowDownLeft />
+            Request
           </span>
-        </a>
-        <nav>
-          <a href="#plans">Plans</a>
-          <a href="#how">How it works</a>
-          <a href="/login">Log in</a>
-          <a className="button compact" href="/register">
-            Get connected
-          </a>
-        </nav>
-      </header>
-      <main className="landing">
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow">COMMUNITY WI-FI, BUILT AROUND YOU</p>
-            <h1>
-              Stay connected.
-              <br />
-              <em>Keep moving.</em>
-            </h1>
-            <p className="lede">
-              Fast, dependable internet access for your everyday life. Choose a plan, claim your coupon,
-              and explore the Wi-Fi simulator.
-            </p>
-            <div className="actions">
-              <a className="button" href="#plans">
-                View plans
-              </a>
-              <a className="text-link" href="#how">
-                See how it works <span>→</span>
-              </a>
-            </div>
-            <div className="proof">
-              <span className="avatars" aria-hidden="true">
-                ● ● ●
-              </span>
-              <span>Simple access for your community</span>
-            </div>
+          <span>
+            <InfinityIcon />
+            Plans
+          </span>
+          <span>
+            <Ticket />
+            Coupon
+          </span>
+        </div>
+      </div>
+      <div className="lp-phone-section">
+        <b>{variant === "plans" ? "Choose your plan" : "Your connection"}</b>
+        <span>View all</span>
+      </div>
+      {variant === "plans" ? (
+        <div className="lp-phone-plans">
+          <div>
+            <span>
+              Daily<small>24 hours · 1 device</small>
+            </span>
+            <b>₦700</b>
           </div>
-          <div className="hero-art">
-            <img src="/assets/images/hero-family.png" alt="A family enjoying connected internet at home" />
-            <div className="orb orb-one" />
-            <div className="orb orb-two" />
-            <div className="signal">◌</div>
-            <div className="device">
-              <span>ESH</span>
-              <b>CONNECTED</b>
-              <div className="bars">
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
-            </div>
+          <div>
+            <span>
+              Weekly<small>7 days · 2 devices</small>
+            </span>
+            <b>₦3,500</b>
           </div>
-        </section>
-        <section className="ticker">
-          <span>UNLIMITED DATA</span>
-          <b>•</b>
-          <b>•</b>
-          <span>NO HIDDEN SURPRISES</span>
-          <b>•</b>
-          <span>COMMUNITY FIRST</span>
-        </section>
-        <section className="landing-cards" aria-label="Eshiet Network highlights">
-          <article className="landing-card landing-card-copy">
-            <span className="card-kicker">WHO WE ARE</span>
-            <h2>Simple, dependable internet for everyday life.</h2>
-            <p>One place to choose a plan, fund your wallet and stay connected.</p>
-            <a href="#how" aria-label="Learn how Eshiet Network works">↗</a>
-          </article>
-          <article className="landing-card landing-card-image">
-            <img src="/assets/images/family-connectivity.png" alt="Family enjoying connected internet" />
-            <div><span className="card-kicker">COMMUNITY FIRST</span><h2>Connection that keeps everyone moving.</h2></div>
-          </article>
-          <article className="landing-card landing-card-copy">
-            <span className="card-kicker">BUILT FOR YOU</span>
-            <h2>Access that fits your home, work and study.</h2>
-            <p>Choose the access that works for your day and manage it from your dashboard.</p>
-            <a href="#plans" aria-label="View available plans">↗</a>
-          </article>
-        </section>
-        <section className="landing-services">
-          <p className="eyebrow">OUR SERVICES</p>
-          <h2>Everything you need to<br /><em>get online.</em></h2>
-          <div className="landing-service-grid">
-            <article><img src="/assets/images/router-product.png" alt="Eshiet connectivity device" /><b>Reliable access</b><span>Connect your home with dependable community Wi-Fi.</span></article>
-            <article><img src="/assets/images/study-work.png" alt="People working online" /><b>Work and study</b><span>Keep the moments that matter moving without interruption.</span></article>
-            <article><img src="/assets/images/benefits-home.png" alt="Connected home" /><b>Made for everyday life</b><span>Clear plans, simple payments and support when you need it.</span></article>
-            <article><img src="/assets/images/coverage-community.png" alt="Connected community" /><b>Community coverage</b><span>Growing access for the people and places around you.</span></article>
+          <div>
+            <span>
+              Monthly<small>30 days · 2 devices</small>
+            </span>
+            <b>₦10,000</b>
           </div>
-        </section>
-        <section className="section" id="how">
-          <div className="section-heading">
-            <p className="eyebrow">HOW IT WORKS</p>
-            <h2>
-              Everything you need
-              <br />
-              <em>to get online.</em>
-            </h2>
-          </div>
-          <div className="steps">
-            <article>
-              <span>01</span>
-              <h3>Create your account</h3>
-              <p>
-                Register with your name, phone and email. Your account keeps your access safe and easy to
-                manage.
-              </p>
-            </article>
-            <article>
-              <span>02</span>
-              <h3>Choose your plan</h3>
-              <p>
-                Pay securely with Kora or use your Eshiet wallet. Your subscription starts after payment
-                is verified.
-              </p>
-            </article>
-            <article>
-              <span>03</span>
-              <h3>Claim and connect</h3>
-              <p>
-                Enter your coupon from the device you want to use. Our gateway takes care of the rest.
-              </p>
-            </article>
-          </div>
-        </section>
-        <section className="pricing section" id="plans">
-          <div className="section-heading row">
+        </div>
+      ) : (
+        <>
+          <div className="lp-phone-metrics">
             <div>
-              <p className="eyebrow">SIMPLE PLANS</p>
-              <h2>
-                Pick your <em>pace.</em>
-              </h2>
+              <span>Weekly plan</span>
+              <b>Unlimited</b>
+              <small>2 device coupons</small>
+              <svg viewBox="0 0 100 30" role="presentation">
+                <path d="M0 25 L12 20 L22 24 L33 8 L45 15 L58 7 L70 12 L82 3 L100 9" />
+              </svg>
             </div>
-            <p>
-              Unlimited data on every plan.
-              <br />
-              Your coupon stays on your dashboard.
-            </p>
+            <div>
+              <span>Time remaining</span>
+              <b>6d 12h</b>
+              <small>Your connection is active</small>
+              <svg viewBox="0 0 100 30" role="presentation">
+                <path d="M0 23 L13 26 L25 17 L36 22 L48 7 L63 14 L75 4 L85 9 L100 2" />
+              </svg>
+            </div>
           </div>
-          <div className="plan-grid">
-            {offers.map((plan, i) => (
-              <article className={`plan ${i === 1 ? "featured" : ""}`} key={plan.id}>
-                {i === 1 && <span className="popular">MOST POPULAR</span>}
-                <p className="plan-name">{plan.name}</p>
+          <div className="lp-phone-section">
+            <b>Recent transactions</b>
+          </div>
+          <div className="lp-phone-transaction">
+            <span>
+              <ArrowDownLeft />
+            </span>
+            <p>
+              Wallet funding<small>Completed</small>
+            </p>
+            <b>+₦5,000</b>
+          </div>
+          <div className="lp-phone-transaction">
+            <span>
+              <InfinityIcon />
+            </span>
+            <p>
+              Weekly unlimited<small>Completed</small>
+            </p>
+            <b>−₦3,500</b>
+          </div>
+        </>
+      )}
+      <div className="lp-phone-nav">
+        <span>
+          <Wallet />
+          Home
+        </span>
+        <span>
+          <Ticket />
+          Coupons
+        </span>
+        <span>
+          <Smartphone />
+          Devices
+        </span>
+      </div>
+    </div>
+  );
+}
+function FeatureVisual() {
+  return (
+    <div className="lp-feature-art" aria-hidden="true">
+      <div className="lp-product-panel">
+        <Phone variant="plans" />
+        <div className="lp-floating-coupon">
+          <span>
+            <Wifi />
+            ESHIET NETWORK
+          </span>
+          <small>YOUR CONNECTION, READY TO CLAIM</small>
+          <strong>Weekly unlimited</strong>
+          <p>2 device coupons</p>
+          <div>
+            <b>ESH-••••-8K2P</b>
+            <Ticket />
+          </div>
+        </div>
+        <div className="lp-floating-receipt">
+          <span>
+            <Check /> Payment verified
+          </span>
+          <div>
+            <b>Wallet funded</b>
+            <strong>₦5,000</strong>
+          </div>
+          <p>Your next connection starts here.</p>
+        </div>
+      </div>
+      <div className="lp-plan-photo">
+        <Photo name="portrait" label="A customer managing their connection on a phone" />
+        <span className="lp-plan-photo-label">Weekly plan</span>
+        <strong>₦3,500</strong>
+        <a href="/buy" tabIndex={-1}>
+          View plans
+        </a>
+        <div className="lp-plan-photo-footer">
+          <Wifi />
+          <span>Unlimited data</span>
+          <b>7 days</b>
+        </div>
+      </div>
+    </div>
+  );
+}
+export function Home({ offers }: { offers: Plan[] }) {
+  const useCases = [
+    {
+      photo: "shopping",
+      label: "People enjoying an everyday moment together",
+      title: "Everyday connection",
+      text: "From your morning scroll to the things you love. Stay connected to your day.",
+      className: "forest",
+    },
+    {
+      photo: "learning",
+      label: "A woman using her phone outdoors",
+      title: "Learning & creating",
+      text: "Make room for your next idea, online class or creative project.",
+      className: "mint",
+    },
+    {
+      photo: "listening",
+      label: "A passenger enjoying music with headphones",
+      title: "Your kind of downtime",
+      text: "Your playlists, favourite shows and the moments in between.",
+      className: "lime",
+    },
+    {
+      photo: "work",
+      label: "Using a phone while working",
+      title: "Work from anywhere",
+      text: "Emails, calls and your everyday work, at an available Eshiet Wi-Fi site.",
+      className: "neutral",
+    },
+  ];
+  return (
+    <main className="eshiet-landing">
+      <div className="lp-frame">
+        <section className="lp-hero">
+          <header className="lp-header">
+            <Brand />
+            <nav className="lp-nav" aria-label="Main navigation">
+              <details>
+                <summary>
+                  How it works <ChevronDown />
+                </summary>
+                <div>
+                  <a href="#how">Explore the features</a>
+                  <a href="/help">How to connect</a>
+                </div>
+              </details>
+              <details>
+                <summary>
+                  Our products <ChevronDown />
+                </summary>
+                <div>
+                  <a href="#plans">Unlimited data plans</a>
+                  <a href="/wallet">Eshiet wallet</a>
+                  <a href="/coupons">Device coupons</a>
+                </div>
+              </details>
+              <details>
+                <summary>
+                  Resources <ChevronDown />
+                </summary>
+                <div>
+                  <a href="/help">Help center</a>
+                  <a href="/support">Contact support</a>
+                  <a href="/terms">Terms &amp; privacy</a>
+                </div>
+              </details>
+              <a href="#plans">Pricing</a>
+            </nav>
+            <div className="lp-header-actions">
+              <a href="/login" className="lp-sign-in">
+                Sign in
+              </a>
+              <a className="lp-button" href="/register">
+                Open an account
+              </a>
+            </div>
+            <details className="lp-mobile-menu">
+              <summary aria-label="Open navigation">
+                <Menu />
+              </summary>
+              <nav aria-label="Mobile navigation">
+                <a href="#how">How it works</a>
+                <a href="#plans">Our plans</a>
+                <a href="/help">Help center</a>
+                <a href="/login">Sign in</a>
+              </nav>
+            </details>
+          </header>
+          <div className="lp-hero-copy">
+            <h1>
+              The unlimited data that
+              <br />
+              keeps life moving.
+            </h1>
+            <p>
+              From workdays to your downtime, stay connected with
+              <br className="lp-desktop-break" /> simple plans and a wallet that puts you in control.
+            </p>
+            <a className="lp-button lp-hero-cta" href="#plans">
+              Discover our plans
+            </a>
+            <small className="lp-hero-note">Daily, weekly or monthly. Choose what works for you.</small>
+            <div className="lp-hero-proof">
+              <span>
+                <Wifi /> Unlimited data
+              </span>
+              <i />
+              <span>One simple connection</span>
+            </div>
+          </div>
+          <div className="lp-hero-gallery" aria-hidden="true">
+            <div className="lp-hero-photo lp-hero-photo-one">
+              <Photo name="woman" label="A customer using a phone" />
+            </div>
+            <div className="lp-hero-photo lp-hero-photo-two">
+              <Photo name="friends" label="Friends spending time together" />
+            </div>
+            <Phone />
+            <div className="lp-hero-photo lp-hero-photo-three">
+              <Photo name="payment" label="A card payment at a terminal" />
+            </div>
+            <div className="lp-hero-photo lp-hero-photo-four">
+              <Photo name="man" label="A customer using a phone" />
+            </div>
+          </div>
+        </section>
+        <section className="lp-benefits" aria-label="Eshiet Network at a glance">
+          <span>
+            <InfinityIcon />
+            Unlimited
+          </span>
+          <span>
+            <Wallet />
+            One wallet
+          </span>
+          <span>
+            <Zap />
+            Daily
+          </span>
+          <span>
+            <Wifi />
+            Weekly
+          </span>
+          <span>
+            <Globe2 />
+            Monthly
+          </span>
+          <span>
+            <Ticket />
+            Coupons
+          </span>
+          <span>
+            <ShieldCheck />
+            Your account
+          </span>
+        </section>
+        <section className="lp-features" id="how">
+          <header className="lp-section-intro">
+            <h2>
+              Simple features that power
+              <br />
+              your everyday connection
+            </h2>
+            <p>
+              One place to fund your wallet, choose your plan
+              <br />
+              and keep your devices connected.
+            </p>
+          </header>
+          <div className="lp-feature-tabs" role="tablist" aria-label="Explore Eshiet features">
+            {features.map((feature, i) => (
+              <button
+                key={feature.id}
+                id={`feature-tab-${feature.id}`}
+                role="tab"
+                type="button"
+                aria-selected={i === 0}
+                aria-controls={`feature-panel-${feature.id}`}
+                tabIndex={i === 0 ? 0 : -1}
+                data-feature-tab={feature.id}
+              >
+                {feature.tab}
+              </button>
+            ))}
+          </div>
+          <div className="lp-feature-layout">
+            <div className="lp-feature-copy">
+              {features.map((feature, i) => (
+                <section
+                  key={feature.id}
+                  id={`feature-panel-${feature.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`feature-tab-${feature.id}`}
+                  hidden={i !== 0}
+                >
+                  <span>{feature.eyebrow}</span>
+                  <h3>{feature.title}</h3>
+                  <p>{feature.description}</p>
+                  <a className="lp-button lp-button-dark" href={feature.href}>
+                    {feature.action}
+                  </a>
+                </section>
+              ))}
+            </div>
+            <FeatureVisual />
+          </div>
+        </section>
+        <section className="lp-use-cases">
+          <header className="lp-section-intro">
+            <h2>
+              For the way you work, learn
+              <br />
+              &amp; everything in between.
+            </h2>
+            <p>Make more room for your everyday life — with unlimited data that fits your pace.</p>
+          </header>
+          <section className="lp-use-case-track" aria-label="Ways to use your unlimited data">
+            {useCases.map((item) => (
+              <a className={`lp-use-case lp-use-case-${item.className}`} href="#plans" key={item.title}>
+                <Photo name={item.photo} label={item.label} />
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </a>
+            ))}
+          </section>
+        </section>
+        <section className="lp-pricing" id="plans">
+          <header className="lp-section-intro">
+            <h2>A plan for your kind of day.</h2>
+            <p>Unlimited data. Clear prices. Your choice.</p>
+          </header>
+          <div className="lp-pricing-grid">
+            {offers.map((plan) => (
+              <article key={plan.id}>
+                <p>{plan.name}</p>
                 <h3>
                   {money(plan.price)}
-                  <small> / {plan.days === 1 ? "day" : `${plan.days} days`}</small>
+                  <small>/{plan.days === 1 ? "24 hours" : `${plan.days} days`}</small>
                 </h3>
-                <p>
-                  Unlimited data access across your active device
-                  {plan.coupons > 1 ? "s" : ""}.
-                </p>
                 <ul>
                   <li>
-                    {plan.coupons} {plan.coupons === 1 ? "coupon" : "coupons"}
+                    <Check />
+                    Unlimited data
                   </li>
-                  <li>Unlimited data</li>
-                  <li>Dashboard access</li>
+                  <li>
+                    <Check />
+                    {plan.coupons} device coupon{plan.coupons > 1 ? "s" : ""}
+                  </li>
+                  <li>
+                    <Check />
+                    {plan.days === 1 ? "24 hours" : `${plan.days} days`} of access
+                  </li>
                 </ul>
-                <a className={i === 1 ? "button" : "button outline"} href="/register">
-                  Choose {plan.name} <span>↗</span>
+                <a className="lp-button lp-button-dark" href={`/buy?planId=${plan.id}`}>
+                  Choose {plan.name}
                 </a>
               </article>
             ))}
           </div>
         </section>
-        <section className="cta">
+        <section className="lp-final-cta">
           <div>
-            <p className="eyebrow">YOUR NEXT CONNECTION</p>
             <h2>
-              Good internet should
+              Your next connection
               <br />
-              <em>feel effortless.</em>
+              starts here.
             </h2>
+            <p>One account. Your wallet, plans and coupons.</p>
           </div>
-          <a className="button light" href="/register">
-            Create your account <span>↗</span>
+          <a className="lp-button" href="/register">
+            Open an account <ArrowUpRight />
           </a>
         </section>
-      </main>
-      <footer>
-        <a href="/support">Help and contact</a>
-        <a href="/terms">Terms and privacy</a>
-        <a className="brand" href="/">
-          <span className="mark">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>
-            Eshiet <small>NETWORK</small>
-          </span>
-        </a>
-        <span>© 2026 Eshiet Network</span>
-        <span>
-          Marketplace <small>coming soon</small>
-        </span>
-      </footer>
-    </>
+        <footer className="lp-footer">
+          <Brand />
+          <span>© {new Date().getFullYear()} Eshiet Network</span>
+          <div>
+            <a href="/support">Help &amp; support</a>
+            <a href="/terms">Terms &amp; privacy</a>
+          </div>
+        </footer>
+      </div>
+    </main>
   );
 }

@@ -24,6 +24,10 @@ The wallet has a solid violet balance card and four actions: Fund, Request (data
 | Marketplace | `/marketplace` — Coming soon only |
 | Staff | `/admin`, with `view=support`, `customers`, `operations`, `coupons`, `settings`, `payments`, `exceptions`, `plans`, `audit` or `sites`; `/admin/preview/:id` |
 
+## Public landing page
+
+The landing page follows the user's supplied green-and-cream reference: centered hero, floating phone and photo cards, a light feature section with keyboard-accessible tabs, and horizontally scrollable lifestyle cards. These styles live in `public/landing.css` and load only on `/`. Account screens retain the black/violet/lime palette. The reference is stored as a presentation asset; interface text and product illustrations are rendered in HTML.
+
 ## Product behaviour
 
 Display actual account balances, plan prices, transactions and status. Daily is ₦700 for 24 hours and one device coupon; Weekly is ₦3,500 for seven days and two coupons; Monthly is ₦10,000 for 30 days and two coupons. Plan values come from the database, not client constants.

@@ -27,7 +27,11 @@ export function buildApp() {
       return { status: "ok" };
     });
     app.get("/api/v1/plans", plans);
-    app.get("/", async (_, res) => page(res, <Home offers={await plans()} />));
+    app.get("/", async (_, res) =>
+      page(res, <Home offers={await plans()} />, "Unlimited data for everyday life", [
+        "/assets/landing.css",
+      ]),
+    );
   });
   return root;
 }

@@ -123,3 +123,47 @@ for (const button of document.querySelectorAll("[data-share-request]"))
       document.querySelector("[data-share-status]"),
     ),
   );
+
+const featureTabs = [...document.querySelectorAll("[data-feature-tab]")];
+function activateFeature(tab) {
+  for (const other of featureTabs) {
+    const selected = other === tab;
+    other.setAttribute("aria-selected", String(selected));
+    other.tabIndex = selected ? 0 : -1;
+    const panel = document.getElementById(other.getAttribute("aria-controls"));
+    if (panel) panel.hidden = !selected;
+  }
+}
+for (const tab of featureTabs) {
+  tab.addEventListener("click", () => activateFeature(tab));
+  tab.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const index = featureTabs.indexOf(tab);
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? featureTabs.length - 1
+          : (index + (event.key === "ArrowRight" ? 1 : -1) + featureTabs.length) % featureTabs.length;
+    activateFeature(featureTabs[next]);
+    featureTabs[next].focus();
+  });
+}
+for (const menu of document.querySelectorAll(".lp-header details")) {
+  menu.addEventListener("toggle", () => {
+    if (menu.open)
+      for (const other of document.querySelectorAll(".lp-header details"))
+        if (other !== menu) other.open = false;
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    }
+  });
+  for (const link of menu.querySelectorAll("a"))
+    link.addEventListener("click", () => {
+      menu.open = false;
+    });
+}

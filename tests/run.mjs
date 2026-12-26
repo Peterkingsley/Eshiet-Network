@@ -35,7 +35,9 @@ const run = (...args) =>
 await root`create database ${root(name)}`;
 try {
   run("src/migrate.ts");
-  if (process.argv.includes("--browser")) {
+  if (process.argv.includes("--landing")) {
+    run("tests/browser.mjs", "--landing");
+  } else if (process.argv.includes("--browser")) {
     run("src/seed.ts");
     run("tests/browser.mjs");
   } else
