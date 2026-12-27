@@ -1,5 +1,10 @@
 import {
   ArrowDownLeft,
+  ArrowLeft,
+  Bell,
+  ChevronRight,
+  Copy,
+  MoreHorizontal,
   ArrowUpRight,
   Check,
   ChevronDown,
@@ -23,7 +28,7 @@ const features = [
     eyebrow: "FUND ONCE · CONNECT WHEN YOU CHOOSE",
     title: "One wallet that keeps you connected",
     description:
-      "Add money securely, then choose your unlimited data plan. Your balance stays ready for your next connection. Simple funding. Everything in one place.",
+      "Fund your wallet, buy unlimited data and claim your device coupon. Daily, weekly or monthly — all your connections in one place.",
     action: "Create an account",
     href: "/register",
   },
@@ -79,82 +84,130 @@ function Phone({ variant = "wallet" }: { variant?: "wallet" | "plans" }) {
       <div className="lp-phone-status">
         <b>9:41</b>
         <span className="lp-phone-island" />
-        <span>▮▮▮ ▰</span>
-      </div>
-      <div className="lp-phone-brand">
-        <Wifi />
-        <b>ESHIET</b>
-        <span className="lp-mini-avatar">A</span>
-      </div>
-      <div className="lp-phone-balance">
-        <small>Wallet balance</small>
-        <strong>₦24,850.00</strong>
-        <div>
-          <span>
-            <ArrowUpRight />
-            Fund
-          </span>
-          <span>
-            <ArrowDownLeft />
-            Request
-          </span>
-          <span>
-            <InfinityIcon />
-            Plans
-          </span>
-          <span>
-            <Ticket />
-            Coupon
-          </span>
-        </div>
-      </div>
-      <div className="lp-phone-section">
-        <b>{variant === "plans" ? "Choose your plan" : "Your connection"}</b>
-        <span>View all</span>
+        <span className="lp-phone-signal">
+          <i />
+          <i />
+          <i />
+          <i />
+          <Wifi />
+          <span />
+        </span>
       </div>
       {variant === "plans" ? (
-        <div className="lp-phone-plans">
-          <div>
+        <>
+          <div className="lp-coupon-app-heading">
             <span>
-              Daily<small>24 hours · 1 device</small>
+              <ArrowLeft />
             </span>
-            <b>₦700</b>
-          </div>
-          <div>
+            <b>Coupons</b>
             <span>
-              Weekly<small>7 days · 2 devices</small>
+              <MoreHorizontal />
             </span>
-            <b>₦3,500</b>
           </div>
-          <div>
+          <div className="lp-coupon-app-balance">
+            <span>Wallet balance</span>
+            <strong>₦24,850.00</strong>
+          </div>
+          <div className="lp-coupon-app-space" />
+          <div className="lp-coupon-app-actions">
             <span>
-              Monthly<small>30 days · 2 devices</small>
+              <Ticket />
+              Claim
             </span>
-            <b>₦10,000</b>
+            <span>
+              <Copy />
+              Copy
+            </span>
+            <span>
+              <Smartphone />
+              Devices
+            </span>
           </div>
-        </div>
+          <div className="lp-coupon-app-swatches">
+            <i />
+            <i />
+            <i />
+          </div>
+        </>
       ) : (
         <>
+          <div className="lp-phone-brand">
+            <Wifi />
+            <b>eshiet</b>
+            <span className="lp-mini-notification">
+              <Bell />
+            </span>
+            <span className="lp-mini-avatar">A</span>
+          </div>
+          <div className="lp-phone-balance">
+            <small>Wallet balance</small>
+            <strong>₦24,850.00</strong>
+            <div>
+              <span>
+                <ArrowUpRight />
+                Fund
+              </span>
+              <span>
+                <ArrowDownLeft />
+                Request
+              </span>
+              <span>
+                <InfinityIcon />
+                Plans
+              </span>
+              <span>
+                <Ticket />
+                Coupon
+              </span>
+            </div>
+          </div>
+          <div className="lp-phone-section">
+            <b>My activity</b>
+            <span>View details ›</span>
+          </div>
           <div className="lp-phone-metrics">
             <div>
-              <span>Weekly plan</span>
-              <b>Unlimited</b>
-              <small>2 device coupons</small>
-              <svg viewBox="0 0 100 30" role="presentation">
-                <path d="M0 25 L12 20 L22 24 L33 8 L45 15 L58 7 L70 12 L82 3 L100 9" />
+              <header>
+                <span>
+                  WALLET<small>Deposits</small>
+                </span>
+                <i>
+                  <ArrowDownLeft />
+                </i>
+              </header>
+              <b>₦5,000.00</b>
+              <small className="lp-mini-credit">Payment verified</small>
+              <svg viewBox="0 0 100 42" role="presentation">
+                <path
+                  className="lp-chart-area"
+                  d="M0 27 L6 30 L11 24 L17 31 L24 12 L30 18 L34 9 L39 19 L43 21 L49 32 L55 28 L59 31 L67 21 L72 22 L76 13 L81 20 L86 11 L90 17 L95 12 L100 14 L100 42 L0 42Z"
+                />
+                <path d="M0 27 L6 30 L11 24 L17 31 L24 12 L30 18 L34 9 L39 19 L43 21 L49 32 L55 28 L59 31 L67 21 L72 22 L76 13 L81 20 L86 11 L90 17 L95 12 L100 14" />
               </svg>
             </div>
             <div>
-              <span>Time remaining</span>
-              <b>6d 12h</b>
-              <small>Your connection is active</small>
-              <svg viewBox="0 0 100 30" role="presentation">
-                <path d="M0 23 L13 26 L25 17 L36 22 L48 7 L63 14 L75 4 L85 9 L100 2" />
+              <header>
+                <span>
+                  DATA<small>Purchases</small>
+                </span>
+                <i>
+                  <InfinityIcon />
+                </i>
+              </header>
+              <b>₦3,500.00</b>
+              <small className="lp-mini-credit">Weekly unlimited</small>
+              <svg viewBox="0 0 100 42" role="presentation">
+                <path
+                  className="lp-chart-area"
+                  d="M0 35 L5 32 L10 36 L17 31 L22 37 L29 27 L34 29 L40 14 L46 23 L51 13 L57 17 L63 12 L69 19 L75 8 L80 14 L86 10 L92 12 L100 4 L100 42 L0 42Z"
+                />
+                <path d="M0 35 L5 32 L10 36 L17 31 L22 37 L29 27 L34 29 L40 14 L46 23 L51 13 L57 17 L63 12 L69 19 L75 8 L80 14 L86 10 L92 12 L100 4" />
               </svg>
             </div>
           </div>
           <div className="lp-phone-section">
             <b>Recent transactions</b>
+            <span>View all</span>
           </div>
           <div className="lp-phone-transaction">
             <span>
@@ -174,22 +227,22 @@ function Phone({ variant = "wallet" }: { variant?: "wallet" | "plans" }) {
             </p>
             <b>−₦3,500</b>
           </div>
+          <div className="lp-phone-nav">
+            <span>
+              <Wallet />
+              Home
+            </span>
+            <span>
+              <Ticket />
+              Coupons
+            </span>
+            <span>
+              <Smartphone />
+              Devices
+            </span>
+          </div>
         </>
       )}
-      <div className="lp-phone-nav">
-        <span>
-          <Wallet />
-          Home
-        </span>
-        <span>
-          <Ticket />
-          Coupons
-        </span>
-        <span>
-          <Smartphone />
-          Devices
-        </span>
-      </div>
     </div>
   );
 }
@@ -199,27 +252,40 @@ function FeatureVisual() {
       <div className="lp-product-panel">
         <Phone variant="plans" />
         <div className="lp-floating-coupon">
-          <span>
-            <Wifi />
-            ESHIET NETWORK
-          </span>
-          <small>YOUR CONNECTION, READY TO CLAIM</small>
-          <strong>Weekly unlimited</strong>
-          <p>2 device coupons</p>
-          <div>
-            <b>ESH-••••-8K2P</b>
-            <Ticket />
+          <header>
+            <span>
+              <Wifi />
+              eshiet
+            </span>
+            <span className="lp-coupon-symbol">
+              <Ticket />
+            </span>
+          </header>
+          <div className="lp-coupon-chip">
+            <i />
+            <i />
+            <i />
+            <i />
           </div>
+          <strong>ESH •••• •••• 8K2P</strong>
+          <footer>
+            <span>Weekly unlimited</span>
+            <b>2 devices</b>
+          </footer>
         </div>
         <div className="lp-floating-receipt">
-          <span>
-            <Check /> Payment verified
-          </span>
-          <div>
-            <b>Wallet funded</b>
-            <strong>₦5,000</strong>
+          <strong>Wallet top-up</strong>
+          <div className="lp-receipt-line">
+            <span>K</span>
+            <p>
+              Payment completed<small>Verified by Kora</small>
+            </p>
+            <ChevronRight />
           </div>
-          <p>Your next connection starts here.</p>
+          <div className="lp-receipt-total">
+            <b>₦5,000.00</b>
+            <span>View receipt</span>
+          </div>
         </div>
       </div>
       <div className="lp-plan-photo">

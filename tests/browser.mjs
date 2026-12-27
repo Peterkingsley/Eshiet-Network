@@ -103,6 +103,45 @@ try {
   if (process.env.CAPTURE)
     for (const width of [736, 1440, 390]) {
       await p.setViewportSize({ width, height: 1308 });
+      await p.evaluate(() => document.fonts.ready);
+      if (width === 736) {
+        const landmarks = await p.evaluate(() => {
+          const box = (selector) => {
+            const rect = document.querySelector(selector).getBoundingClientRect();
+            return {
+              x: rect.x + window.scrollX,
+              y: rect.y + window.scrollY,
+              width: rect.width,
+              height: rect.height,
+              bottom: rect.bottom + window.scrollY,
+            };
+          };
+          return {
+            hero: box(".lp-hero"),
+            phone: box(".lp-hero-gallery>.lp-phone"),
+            feature: box(".lp-product-panel"),
+            portrait: box(".lp-plan-photo"),
+            cards: box(".lp-use-case-track"),
+          };
+        });
+        console.log("Reference landmarks", JSON.stringify(landmarks));
+        for (const [name, edge, target, tolerance] of [
+          ["hero", "x", 44, 1],
+          ["hero", "y", 44, 1],
+          ["hero", "bottom", 441, 2],
+          ["phone", "x", 312, 2],
+          ["phone", "y", 270, 2],
+          ["feature", "x", 296, 2],
+          ["feature", "y", 688, 3],
+          ["portrait", "x", 509, 2],
+          ["portrait", "y", 722, 3],
+          ["cards", "y", 1070, 3],
+        ])
+          assert.ok(
+            Math.abs(landmarks[name][edge] - target) <= tolerance,
+            `${name}.${edge}: ${landmarks[name][edge]} vs reference ${target}`,
+          );
+      }
       await p.screenshot({ path: `test-results/landing-${width}.png`, fullPage: true });
     }
   await p.setViewportSize({ width: 390, height: 844 });
