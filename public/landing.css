@@ -2324,7 +2324,9 @@
   }
   .lp-hero-copy h1 {
     font-weight: 600;
+    font-size: clamp(20px, 7vw, 36px);
     letter-spacing: -0.035em;
+    white-space: nowrap;
   }
   .lp-hero-gallery .lp-phone-brand {
     font-size: 2.6cqw;
