@@ -28,7 +28,7 @@ export function buildApp() {
     });
     app.get("/api/v1/plans", plans);
     app.get("/", async (_, res) =>
-      page(res, <Home offers={await plans()} />, "Unlimited data for everyday life", [
+      page(res, <Home offers={await plans()} />, "Unlimited Wi-Fi for work, study and play", [
         "/assets/landing.css",
       ]),
     );

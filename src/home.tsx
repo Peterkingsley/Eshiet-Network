@@ -25,41 +25,41 @@ const features = [
   {
     id: "wallet",
     tab: "Your Eshiet Wallet",
-    eyebrow: "FUND ONCE · CONNECT WHEN YOU CHOOSE",
-    title: "One wallet that keeps you connected",
+    eyebrow: "01 · FUND YOUR WALLET",
+    title: "Fund now. Buy when you're ready.",
     description:
-      "Fund your wallet, buy unlimited data and claim your device coupon. Daily, weekly or monthly — all your connections in one place.",
+      "Add money to your wallet, then use your balance to buy a plan when you need it. Funding your wallet doesn't buy a plan automatically. You choose when to spend.",
     action: "Create an account",
     href: "/register",
   },
   {
     id: "plans",
     tab: "Unlimited Data Plans",
-    eyebrow: "YOUR DAY · YOUR WEEK · YOUR MONTH",
-    title: "Unlimited data that fits your life",
+    eyebrow: "02 · CHOOSE YOUR PLAN",
+    title: "Pay for the time you need.",
     description:
-      "Choose Daily, Weekly or Monthly. Pay from your Eshiet wallet and receive your device coupons once payment is verified. Your plan, on your schedule.",
-    action: "Explore our plans",
+      "Need Wi-Fi for today, this week or the whole month? Choose your duration and pay from your wallet. Your purchase gives you the coupon codes to connect your devices.",
+    action: "View data plans",
     href: "#plans",
   },
   {
     id: "coupons",
     tab: "Simple Device Coupons",
-    eyebrow: "YOUR COUPON · YOUR DEVICE · YOUR CONNECTION",
-    title: "A little code. A world of connection.",
+    eyebrow: "03 · CLAIM YOUR COUPON",
+    title: "Your code connects your device.",
     description:
-      "Daily comes with one device coupon. Weekly and Monthly give you two. Claim on the device you want to connect, or give the second coupon to someone you choose.",
-    action: "See how it works",
-    href: "#how",
+      "Claim your coupon on the device you want to connect at an Eshiet Wi-Fi location. Daily includes one code. Weekly and Monthly include two, each for a separate device.",
+    action: "How to claim a coupon",
+    href: "/help",
   },
   {
     id: "devices",
     tab: "Your Connected Devices",
-    eyebrow: "ONE PLACE · ALL YOUR CONNECTIONS",
-    title: "Keep your connections close",
+    eyebrow: "KEEP TRACK OF YOUR ACCESS",
+    title: "Know when your plan ends.",
     description:
-      "Find your device coupons, check your plan's validity and manage your connected devices from your account. Less searching. More time for what matters.",
-    action: "Open your account",
+      "Check your connected devices, find your coupon codes and see when your access expires. Your account keeps your plan details together, ready when you need them.",
+    action: "Sign in to your account",
     href: "/login",
   },
 ];
@@ -305,33 +305,34 @@ function FeatureVisual() {
   );
 }
 export function Home({ offers }: { offers: Plan[] }) {
+  const startingPrice = offers.length ? money(Math.min(...offers.map((plan) => plan.price))) : null;
   const useCases = [
     {
       photo: "shopping",
       label: "People enjoying an everyday moment together",
-      title: "Everyday connection",
-      text: "From your morning scroll to the things you love. Stay connected to your day.",
+      title: "Keep in touch",
+      text: "Catch up on messages, share the moment and make time for the people you love.",
       className: "forest",
     },
     {
       photo: "learning",
       label: "A woman using her phone outdoors",
-      title: "Learning & creating",
-      text: "Make room for your next idea, online class or creative project.",
+      title: "Learn something new",
+      text: "Join an online class, follow a tutorial or send off your next project.",
       className: "mint",
     },
     {
       photo: "listening",
       label: "A passenger enjoying music with headphones",
-      title: "Your kind of downtime",
-      text: "Your playlists, favourite shows and the moments in between.",
+      title: "Press play",
+      text: "Put on your playlist or settle into the next episode when it's time to unwind.",
       className: "lime",
     },
     {
       photo: "work",
       label: "Using a phone while working",
-      title: "Work from anywhere",
-      text: "Emails, calls and your everyday work, at an available Eshiet Wi-Fi site.",
+      title: "Get work done",
+      text: "Send the file, join the call and work online at an Eshiet Wi-Fi location.",
       className: "neutral",
     },
   ];
@@ -347,7 +348,7 @@ export function Home({ offers }: { offers: Plan[] }) {
                   How it works <ChevronDown />
                 </summary>
                 <div>
-                  <a href="#how">Explore the features</a>
+                  <a href="#how">Fund, choose and connect</a>
                   <a href="/help">How to connect</a>
                 </div>
               </details>
@@ -378,7 +379,7 @@ export function Home({ offers }: { offers: Plan[] }) {
                 Sign in
               </a>
               <a className="lp-button" href="/register">
-                Open an account
+                Create an account
               </a>
             </div>
             <details className="lp-mobile-menu">
@@ -400,19 +401,19 @@ export function Home({ offers }: { offers: Plan[] }) {
               keeps life moving.
             </h1>
             <p>
-              From workdays to your downtime, stay connected with
-              <br className="lp-desktop-break" /> simple plans and a wallet that puts you in control.
+              Work, learn and stream with unlimited Wi-Fi{startingPrice ? ` from ${startingPrice}` : ""}.
+              <br className="lp-desktop-break" /> Connect at an Eshiet Wi-Fi location.
             </p>
             <a className="lp-button lp-hero-cta" href="#plans">
-              Discover our plans
+              View data plans
             </a>
-            <small className="lp-hero-note">Daily, weekly or monthly. Choose what works for you.</small>
+            <small className="lp-hero-note">Daily, weekly or monthly. You choose.</small>
             <div className="lp-hero-proof">
               <span>
-                <Wifi /> Unlimited data
+                <Wifi /> Unlimited Wi-Fi
               </span>
               <i />
-              <span>One simple connection</span>
+              <span>At Eshiet locations</span>
             </div>
           </div>
           <div className="lp-hero-gallery" aria-hidden="true">
@@ -464,14 +465,14 @@ export function Home({ offers }: { offers: Plan[] }) {
         <section className="lp-features" id="how">
           <header className="lp-section-intro">
             <h2>
-              Simple features that power
+              From wallet to Wi-Fi
               <br />
-              your everyday connection
+              in three steps.
             </h2>
             <p>
-              One place to fund your wallet, choose your plan
+              Fund your wallet. Choose your duration.
               <br />
-              and keep your devices connected.
+              Claim your coupon on the device you want to connect.
             </p>
           </header>
           <div className="lp-feature-tabs" role="tablist" aria-label="Explore Eshiet features">
@@ -515,11 +516,11 @@ export function Home({ offers }: { offers: Plan[] }) {
         <section className="lp-use-cases">
           <header className="lp-section-intro">
             <h2>
-              For the way you work, learn
+              Get the work done.
               <br />
-              &amp; everything in between.
+              Then press play.
             </h2>
-            <p>Make more room for your everyday life — with unlimited data that fits your pace.</p>
+            <p>For your next class, call or episode. Choose how you spend your time online.</p>
           </header>
           <section className="lp-use-case-track" aria-label="Ways to use your unlimited data">
             {useCases.map((item) => (
@@ -535,8 +536,8 @@ export function Home({ offers }: { offers: Plan[] }) {
         </section>
         <section className="lp-pricing" id="plans">
           <header className="lp-section-intro">
-            <h2>A plan for your kind of day.</h2>
-            <p>Unlimited data. Clear prices. Your choice.</p>
+            <h2>One day or the whole month?</h2>
+            <p>Compare the price, duration and number of devices. Choose what you need.</p>
           </header>
           <div className="lp-pricing-grid">
             {offers.map((plan) => (
@@ -570,14 +571,14 @@ export function Home({ offers }: { offers: Plan[] }) {
         <section className="lp-final-cta">
           <div>
             <h2>
-              Your next connection
+              Ready for your
               <br />
-              starts here.
+              next connection?
             </h2>
-            <p>One account. Your wallet, plans and coupons.</p>
+            <p>Create an account, fund your wallet and choose a plan.</p>
           </div>
           <a className="lp-button" href="/register">
-            Open an account <ArrowUpRight />
+            Create an account <ArrowUpRight />
           </a>
         </section>
         <footer className="lp-footer">
