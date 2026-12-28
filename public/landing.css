@@ -71,32 +71,6 @@
   gap: 28px;
   border-bottom: 1px solid var(--en-line);
 }
-.en-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--en-ink);
-  flex-shrink: 0;
-  text-decoration: none !important;
-}
-.en-brand > span {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--en-orange);
-  color: var(--en-ink);
-}
-.en-brand > b {
-  font-size: 19px;
-  letter-spacing: -0.6px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-.en-brand > b > span {
-  font-weight: 450;
-}
 .en-header nav {
   display: flex;
   align-items: center;

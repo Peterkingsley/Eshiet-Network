@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Brand } from "./brand.js";
 import type { ReactNode } from "react";
 import {
   ArrowLeft,
@@ -43,12 +44,7 @@ export function Shell({
   return (
     <main className={className ? `account ${className}` : "account"}>
       <aside className="sidebar">
-        <a className="brand" href="/dashboard">
-          <span className="brand-symbol">
-            <Wifi aria-hidden />
-          </span>
-          Eshiet Network
-        </a>
+        <Brand href="/dashboard" />
         <p className="eyebrow">YOUR EVERYDAY CONNECTION</p>
         <nav aria-label="Desktop account">
           {links.map(([label, url, Icon]) => (

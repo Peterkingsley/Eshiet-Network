@@ -19,6 +19,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { ReactNode } from "react";
 import { ShieldCheck, LogOut } from "lucide-react";
 import { Shell } from "./ui.js";
+import { Brand } from "./brand.js";
 const registerSchema = z.object({
   full_name: z.string().trim().min(2).max(120),
   email: z.string().email().max(254),
@@ -57,17 +58,7 @@ function setAuth(reply: FastifyReply, auth: { sessionToken: string; csrfToken: s
 function shell(title: string, heading: string, content: ReactNode) {
   return (
     <main className="panel auth-panel">
-      <a className="brand" href="/">
-        <span className="mark">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <span>
-          Eshiet <small>NETWORK</small>
-        </span>
-      </a>
+      <Brand />
       <p className="eyebrow">{title}</p>
       <h1>{heading}</h1>
       {content}

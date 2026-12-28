@@ -270,43 +270,31 @@ legend {
   white-space: nowrap;
   border: 0;
 }
-.brand {
-  display: flex;
+.en-brand {
+  display: inline-flex;
   gap: 10px;
   align-items: center;
-  font-weight: 750;
-  font-size: 17px;
-  letter-spacing: -0.04em;
+  flex-shrink: 0;
+  color: #101828;
+  text-decoration: none !important;
 }
-.brand small {
-  display: block;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-}
-.mark {
-  display: grid;
-  grid-template-columns: repeat(2, 8px);
-  gap: 3px;
-}
-.mark i {
-  height: 8px;
-  background: var(--accent);
-  border-radius: 3px;
-}
-.mark i:nth-child(2) {
-  background: var(--orange);
-}
-.mark i:nth-child(3) {
-  background: var(--orange);
-}
-.brand-symbol {
+.en-brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  background: var(--accent);
+  background: #ff6b00;
   color: #101828;
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+}
+.en-brand > b {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.en-brand > b > span {
+  font-weight: 450;
 }
 .panel {
   max-width: 640px;
@@ -319,12 +307,15 @@ legend {
 .panel a:not(.button) {
   color: #9d3b00;
 }
+.panel .en-brand {
+  color: #101828;
+}
 .auth-panel {
   max-width: 520px;
   min-height: 100svh;
   padding-top: 48px;
 }
-.auth-panel .brand {
+.auth-panel .en-brand {
   margin-bottom: 72px;
 }
 .auth-panel h1 {
@@ -649,7 +640,7 @@ footer {
   .auth-panel {
     padding: 32px 24px 64px;
   }
-  .auth-panel .brand {
+  .auth-panel .en-brand {
     margin-bottom: 60px;
   }
   .auth-panel h1 {

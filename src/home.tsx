@@ -1,20 +1,6 @@
 import { Check, ChevronRight, MapPin, Menu, Ticket, Wallet, Wifi } from "lucide-react";
 import { money, deviceLimit, type Plan } from "./core.js";
-
-function Brand() {
-  return (
-    <a className="en-brand" href="/" aria-label="Eshiet Network home">
-      <span>
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="currentColor" d="M4 3h18l-3 4H4zm0 7h14l-3 4H4zm0 7h10l-3 4H4z" />
-        </svg>
-      </span>
-      <b>
-        Eshiet <span>Network</span>
-      </b>
-    </a>
-  );
-}
+import { Brand } from "./brand.js";
 const faqs = [
   [
     "How does Eshiet Network work?",

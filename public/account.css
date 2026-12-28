@@ -631,7 +631,7 @@ td {
     width: 210px;
     padding-inline: 16px;
   }
-  .sidebar .brand {
+  .sidebar .en-brand > b {
     font-size: 15px;
   }
   .account {
