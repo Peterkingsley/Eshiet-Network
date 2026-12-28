@@ -5,9 +5,13 @@ Owner-approved palette (28 December 2026):
 | Colour | Hex | Role |
 |---|---|---|
 | Orange | #FF6B00 | Primary buttons, wallet card, selected actions and use-case section |
-| Midnight blue | #101828 | Account canvas, strong text, preview wallet and footer |
+| Midnight blue | #101828 | Primary text, action icon tiles, preview wallet and footer |
 | Cream | #FFF4E8 | Hero background, warm highlights and contrast text |
-| White | #FFFFFF | Public-page canvas, cards and text on dark surfaces |
+| White | #FFFFFF | App and public-page canvas, cards and text on dark surfaces |
+
+The app background is solid white (#FFFFFF), including authentication, account,
+payment and staff screens. Use navy primary text, slate secondary text, light
+borders and cream highlights. Keep the wallet balance card solid orange.
 
 Supporting shades derive from navy and orange for muted text, borders and
 status surfaces. Use navy text on solid orange controls for contrast. All

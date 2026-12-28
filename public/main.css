@@ -5,19 +5,19 @@
   font-display: swap;
 }
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --navy: #101828;
   --cream: #fff4e8;
   --black: var(--navy);
   --orange: #ff6b00;
   --accent: #ff6b00;
   --white: #fff;
-  --surface: #182437;
-  --raised: #21314b;
-  --line: #3b4961;
-  --muted: #bac4d4;
-  --credit: #ff6b00;
-  --debit: #ffbd94;
+  --surface: #ffffff;
+  --raised: #fff4e8;
+  --line: #e2e5ea;
+  --muted: #596579;
+  --credit: #9d3b00;
+  --debit: #596579;
   --radius: 20px;
 }
 * {
@@ -29,8 +29,8 @@ html {
 }
 body {
   margin: 0;
-  background: var(--black);
-  color: var(--white);
+  background: var(--white);
+  color: var(--navy);
   font-family: Jakarta, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.6;
@@ -117,16 +117,16 @@ select,
 textarea {
   width: 100%;
   min-width: 0;
-  background: #1e2c43;
-  border: 1px solid #52617a;
+  background: #ffffff;
+  border: 1px solid #8993a3;
   border-radius: 12px;
   padding: 14px 16px;
-  color: #fff;
+  color: var(--navy);
   min-height: 48px;
 }
 input::placeholder,
 textarea::placeholder {
-  color: #aebbcd;
+  color: #596579;
   opacity: 1;
 }
 input[type="checkbox"],
@@ -140,7 +140,7 @@ input[type="radio"] {
 }
 input[readonly] {
   color: var(--muted);
-  background: #162136;
+  background: #f7f8fa;
 }
 textarea {
   resize: vertical;
@@ -180,7 +180,7 @@ legend {
   font-weight: 400;
 }
 .form a {
-  color: #ffb780;
+  color: #9d3b00;
 }
 .form p {
   margin: 0;
@@ -215,11 +215,11 @@ legend {
 }
 .button.outline {
   background: transparent;
-  color: #fff;
-  border-color: #52617a;
+  color: var(--navy);
+  border-color: #8993a3;
 }
 .button.outline:hover {
-  background: #21314b;
+  background: #fff4e8;
 }
 .button.light {
   background: #fff;
@@ -242,14 +242,14 @@ legend {
   margin-top: 24px;
   font-size: 13px;
   font-weight: 650;
-  color: #ffb780;
+  color: #9d3b00;
 }
 .eyebrow,
 .product-wordmark {
   font-size: 10px;
   letter-spacing: 0.1em;
   font-weight: 750;
-  color: var(--accent);
+  color: #9d3b00;
   text-transform: uppercase;
   margin-bottom: 10px;
 }
@@ -317,7 +317,7 @@ legend {
   line-height: 1.8;
 }
 .panel a:not(.button) {
-  color: #ffb780;
+  color: #9d3b00;
 }
 .auth-panel {
   max-width: 520px;
@@ -342,9 +342,9 @@ legend {
 }
 .auth-panel .sandbox-note,
 .sandbox-note {
-  background: #21314b;
-  border: 1px solid #52617a;
-  color: #fff4e8;
+  background: #fff4e8;
+  border: 1px solid #8993a3;
+  color: var(--navy);
   padding: 16px;
   border-radius: 12px;
 }
@@ -432,7 +432,7 @@ nav a {
   gap: 24px;
   padding: 20px;
   background: var(--orange);
-  color: #fff;
+  color: var(--navy);
   font-size: 11px;
   flex-wrap: wrap;
 }
@@ -531,7 +531,7 @@ nav a {
   font-size: 34px;
 }
 .cta p {
-  color: #fff;
+  color: var(--navy);
 }
 .landing-cards,
 .landing-services {

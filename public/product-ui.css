@@ -106,7 +106,7 @@
 .countdown {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  color: var(--accent);
+  color: #9d3b00;
   font-size: 18px;
 }
 .balance-strip {
@@ -150,7 +150,7 @@
 .plan-option:has(input:checked) {
   border: 2px solid var(--accent);
   padding: 21px;
-  background: #382b20;
+  background: #fff4e8;
 }
 .plan-option > input {
   appearance: none;
@@ -160,7 +160,7 @@
   border-radius: 50%;
   padding: 0;
   min-height: 24px;
-  background: #101828;
+  background: #fff;
 }
 .plan-option > input:checked {
   border: 7px solid var(--accent);
@@ -255,16 +255,16 @@
 }
 .amount-presets button {
   flex: 1;
-  background: #21314b;
-  border: 1px solid #52617a;
-  color: #fff4e8;
+  background: #fff4e8;
+  border: 1px solid #8993a3;
+  color: var(--navy);
   border-radius: 10px;
   padding: 10px;
   font-size: 12px;
 }
 .amount-presets button:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: #9d3b00;
 }
 .payment-amount {
   text-align: center;
@@ -295,7 +295,7 @@
   font-size: 12px;
   overflow-wrap: anywhere;
   min-width: 0;
-  color: #fff4e8;
+  color: var(--navy);
 }
 .success-screen {
   text-align: center;
@@ -316,7 +316,7 @@
   color: #101828;
   border: 12px solid #a04713;
   border-radius: 50%;
-  outline: 12px solid #21314b;
+  outline: 12px solid #fff4e8;
   margin: 24px 0 44px;
   flex-shrink: 0;
 }
@@ -368,7 +368,7 @@
   text-align: center;
   font-size: 11px;
   position: relative;
-  color: #bac4d4;
+  color: #596579;
 }
 .payment-progress li:before {
   content: "";
@@ -409,7 +409,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 22px 8px;
-  color: #fff;
+  color: var(--navy);
   font-size: 12px;
 }
 .receipt-actions svg {
@@ -429,7 +429,7 @@
   font-size: 19px;
 }
 .receipt-page .summary-grid > div {
-  background: #21314b;
+  background: #fff4e8;
   padding: 16px;
 }
 .plan-summary .success-icon {
