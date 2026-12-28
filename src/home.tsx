@@ -120,7 +120,7 @@ export function Home({
       >
         <MapPin size={28} aria-hidden />
         <div>
-          <h2 id="availability-heading">Find an Eshiet hotspot</h2>
+          <h2 id="availability-heading">Find an Eshiet Spot</h2>
           <p>
             Search by community, street or site name. You need to be within Wi-Fi range of the hotspot to
             connect.
