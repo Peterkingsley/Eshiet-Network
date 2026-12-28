@@ -25,12 +25,12 @@ The server quotes from the active, versioned plan and snapshots terms in an orde
 
 1. Deduplicate provider event IDs, lock the referenced intent and inspect terminal state. A repeated settlement with a new event ID must still have a single effect.
 2. For top-ups, lock the owner's wallet and append a unique signed kobo credit. Derive balance from the ledger. Never update historical entries.
-3. For wallet checkout, serialize the available balance check and debit. For either purchase path, serialize on the purchaser, check renewal eligibility and create a single entitlement per order with exactly the snapshotted coupon count. Roll back the entire wallet operation on error.
+3. For wallet checkout, serialize the available balance check and debit. For either purchase path, serialize on the purchaser, check renewal eligibility and create a single entitlement and one coupon per order. Snapshot the device allowance (Daily 1, Weekly/Monthly 2). Issuance is database-only and idempotent; no gateway is contacted. Roll back the entire wallet operation on error.
 4. Reconcile stale intents against the provider through the same settlement service. Investigate mismatches. Associate compensating entries and audited review with the original records.
 
 ## ADR 3 — Distinct ownership and enforcement
 
-Keep purchaser, claimant and network device separate. Store a keyed lookup digest and authenticated ciphertext for each high-entropy code so only its purchaser can recover it. Redact codes from staff views and logs. Validate gateway context, account and entitlement time on every authorization. Atomically reserve a coupon for one device and claimant under a row lock. Commit before contacting an external gateway. A timeout leaves the binding pending. Retry the same binding idempotently. Never reissue an uncertain claim to someone else.
+Keep purchaser, claimant and network device separate. Store a keyed lookup digest and authenticated ciphertext for each high-entropy code so only its purchaser can recover it. Redact codes from staff views and logs. Validate gateway context, account and entitlement time on every authorization. Lock the coupon and subscription, reuse an existing device claim, or reserve one remaining device slot. Commit before contacting an external gateway. A timeout leaves that device binding pending. Retry the same binding idempotently without consuming another slot. Never reissue an uncertain claim to someone else. Network sessions reference a specific device redemption, not just the shared code. The legacy plans.coupons field is a device allowance; new public plan responses and purchase snapshots explicitly include device_limit and coupon_count=1.
 
 MikroTik will enforce access. The server supplies policy and the simulator can only report simulated decisions. Use a shared subscription ID for the rate ceiling. See the [lab plan](network/mikrotik-integration.md).
 

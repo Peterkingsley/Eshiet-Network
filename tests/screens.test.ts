@@ -70,7 +70,8 @@ test("purchase success, subscription, coupons and history use owned records", as
   const order = await app.inject({ url: String(bought.headers.location), headers: a.headers });
   assert.equal(order.statusCode, 200);
   assert.match(order.body, /Purchase successful/);
-  assert.equal((order.body.match(/<code>/g) ?? []).length, 2);
+  assert.equal((order.body.match(/<code>/g) ?? []).length, 1);
+  assert.match(order.body, /0 of 2 device slots used/);
   assert.equal(
     (await app.inject({ url: String(bought.headers.location), headers: b.headers })).statusCode,
     404,

@@ -183,7 +183,7 @@ export function registerPaymentRoutes(app: App) {
             <p>
               {p.credit
                 ? `${balanceText(Number(p.credit))} has been added to your wallet.`
-                : "Your plan and device coupons are ready."}
+                : "Your plan and coupon code are ready."}
             </p>
             <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
             <a className="button wide" href={p.credit ? "/dashboard" : `/orders/${p.order_id}`}>

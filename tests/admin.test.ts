@@ -71,7 +71,7 @@ test("versioned settings cannot change an existing quote", async () => {
     c = await account();
   const ref = await intent(c, "Monthly");
   const [p] = await sql`select * from plans where name='Monthly'`;
-  const edit = { ...p, price: 1, coupons: 3, mbps: 4, active: "on", reason: "Test snapshot" };
+  const edit = { ...p, price: 1, coupons: 1, mbps: 4, active: "on", reason: "Test snapshot" };
   try {
     assert.equal((await post(a, "/admin/plans", edit)).statusCode, 303);
     assert.equal((await post(a, "/admin/plans", edit)).statusCode, 409);
@@ -79,7 +79,9 @@ test("versioned settings cannot change an existing quote", async () => {
     const [s] = await sql`select * from subscriptions where user_id=${c.u.id}`;
     assert.equal(s.speed_policy_snapshot.mbps, 9);
     assert.equal(s.speed_policy_snapshot.price, 1000000);
-    assert.equal((await sql`select * from coupons where subscription_id=${s.id}`).length, 2);
+    const issued = await sql`select * from coupons where subscription_id=${s.id}`;
+    assert.equal(issued.length, 1);
+    assert.equal(issued[0].device_limit, 2);
   } finally {
     await post(a, "/admin/plans", {
       ...p,

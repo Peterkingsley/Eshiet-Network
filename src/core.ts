@@ -63,10 +63,20 @@ export type Plan = {
   price: number;
   days: number;
   coupons: number;
+  device_limit?: number;
+  coupon_count?: number;
   mbps: number;
   version: number;
 };
-export const plans = () => sql<Plan[]>`select * from plans where active order by days`;
+// The legacy plans.coupons column stores the device allowance, not code count.
+export const deviceLimit = (plan: { device_limit?: number; coupons: number }) =>
+  plan.device_limit ?? plan.coupons;
+export const plans = async () =>
+  (await sql<Plan[]>`select * from plans where active order by days`).map((plan) => ({
+    ...plan,
+    device_limit: plan.coupons,
+    coupon_count: 1,
+  }));
 export const money = (value: number) =>
   `₦${(value / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 export const normalizeEmail = (value: string) => value.trim().toLowerCase();

@@ -131,8 +131,9 @@ export function portalRoutes(app: App) {
           <h2>Connect this device?</h2>
           <p>You're claiming a coupon at {site?.name ?? "your selected Wi-Fi site"}.</p>
           <p className="notice">
-            This coupon will be permanently linked to the current device. For a second coupon, open the
-            claim screen on the other device.
+            This claim uses one device slot and permanently registers this device. Daily allows one
+            device. Weekly and monthly allow two: enter the same coupon code on the second device.
+            Reconnecting a registered device does not use another slot.
           </p>
           <form className="form" method="post" action="/portal/redeem">
             <Fields csrf={req.cookies.eshiet_csrf} />

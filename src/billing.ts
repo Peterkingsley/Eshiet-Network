@@ -1,6 +1,6 @@
 import { issue } from "./coupons.js";
 import { randomUUID } from "node:crypto";
-import { check, config, sql, type Tx, type Plan, type AuthUser } from "./core.js";
+import { check, config, sql, deviceLimit, type Tx, type Plan, type AuthUser } from "./core.js";
 import { initialize, lookup, provider, KoraRequestError } from "./provider.js";
 
 export async function lockWallet(tx: Tx, user: string) {
@@ -27,7 +27,7 @@ async function fulfill(tx: Tx, user: string, order: string, plan: Plan) {
  insert into subscriptions(user_id,order_id,starts_at,expires_at,speed_policy_snapshot)
  select ${user},id,paid_at,paid_at+${plan.days * 24}*interval '1 hour',${tx.json(plan)} from paid returning id`;
   check(sub, "Order already closed.", 409);
-  await issue(tx, sub.id, plan.coupons);
+  await issue(tx, sub.id, deviceLimit(plan));
 }
 export type Intent = { key: string } & (
   | { kind: "topup"; amount: number; fee: number }
@@ -82,6 +82,8 @@ export async function checkout(u: AuthUser, input: Intent) {
         Plan[]
       >`select * from plans where id=${input.planId} and active and version=${input.version} for share`;
       check(plan, "Plan changed. Refresh and review the new terms.", 409);
+      plan.device_limit = deviceLimit(plan);
+      plan.coupon_count = 1;
       total = plan.price;
       await tx`insert into orders(id,user_id,plan_id,plan_snapshot,amount_minor,payment_method,idempotency_key) values(${id},${u.id},${plan.id},${tx.json(plan)},${total},${input.kind},${key})`;
       if (input.kind === "wallet") {

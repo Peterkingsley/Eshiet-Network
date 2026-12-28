@@ -48,7 +48,7 @@ const features = [
     eyebrow: "03 · CLAIM YOUR COUPON",
     title: "Your code connects your device.",
     description:
-      "Claim your coupon on the device you want to connect at an Eshiet Wi-Fi location. Daily includes one code. Weekly and Monthly include two, each for a separate device.",
+      "Every purchase gives you one coupon code. Claim it at an Eshiet Wi-Fi location: Daily connects one device; Weekly and Monthly connect two devices using the same code.",
     action: "How to claim a coupon",
     href: "/help",
   },
@@ -554,7 +554,8 @@ export function Home({ offers }: { offers: Plan[] }) {
                   </li>
                   <li>
                     <Check />
-                    {plan.coupons} device coupon{plan.coupons > 1 ? "s" : ""}
+                    One coupon · {plan.device_limit ?? plan.coupons} device
+                    {(plan.device_limit ?? plan.coupons) > 1 ? "s" : ""}
                   </li>
                   <li>
                     <Check />

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { sql, sign } from "../src/core.js";
 import { reconcile } from "../src/billing.js";
-import { devices, reserve, purchased } from "../src/coupons.js";
+import { devices, reserve, purchased, issue } from "../src/coupons.js";
 import { account, intent } from "./fixtures.js";
 after(() => sql.end());
 export async function client(user: string) {
@@ -23,27 +23,39 @@ for (const [plan, count, hours] of [
   ["Weekly", 2, 168],
   ["Monthly", 2, 720],
 ] as const) {
-  test(`${plan} snapshot issuance, gift race, reuse and reversal`, async () => {
+  test(`${plan} issues one code, limits concurrent devices, allows reconnect and revokes all slots`, async () => {
     const a = await account(),
       b = await account();
     const ref = await intent(a, plan);
     await Promise.all([reconcile(ref), reconcile(ref)]);
     const codes = await purchased(a.u.id);
-    assert.equal(codes.length, count);
-    assert.equal(new Set(codes.map((c) => c.code)).size, count);
+    assert.equal(codes.length, 1);
+    assert.equal(codes[0].device_limit, count);
+    assert.equal(codes[0].devices_remaining, count);
     const [s] =
       await sql`select s.*,p.verified_at from subscriptions s join payments p on p.order_id=s.order_id where s.user_id=${a.u.id}`;
     assert.equal(+s.starts_at, +s.verified_at);
     assert.equal(+s.expires_at - +s.starts_at, hours * 3600000);
+    await Promise.all([
+      sql.begin((tx) => issue(tx, s.id, count)),
+      sql.begin((tx) => issue(tx, s.id, count)),
+    ]);
+    assert.equal((await purchased(a.u.id)).length, 1);
+    assert.equal((await purchased(a.u.id))[0].code, codes[0].code);
     const code = codes[0].code;
     assert.ok(code);
-    const clients = await Promise.all([client(b.u.id), client(b.u.id)]);
+    const clients = await Promise.all(Array.from({ length: count + 2 }, () => client(b.u.id)));
     const results = await Promise.allSettled(clients.map((c) => reserve(code, c)));
-    assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+    assert.equal(results.filter((r) => r.status === "fulfilled").length, count);
     assert.equal((await purchased(b.u.id)).length, 0);
-    assert.equal((await devices(b.u.id)).length, 1);
-    if (codes[1]?.code)
-      await reserve(codes[1].code, clients[results.findIndex((r) => r.status === "rejected")]);
+    assert.equal((await devices(b.u.id)).length, count);
+    const existing = results.findIndex((r) => r.status === "fulfilled");
+    assert.equal(
+      await reserve(code, clients[existing]),
+      (results[existing] as PromiseFulfilledResult<string>).value,
+    );
+    assert.equal((await purchased(a.u.id))[0].devices_used, count);
+    assert.equal((await purchased(a.u.id))[0].devices_remaining, 0);
     await assert.rejects(reserve(code, await client(a.u.id)), /claimed/);
     await assert.rejects(intent(a, plan), /Renew/);
     await sql`update payments set mock_result='reversed' where provider_reference=${ref}`;
@@ -59,5 +71,39 @@ test("unused coupons expire and renewal opens only after expiry", async () => {
   await sql`update subscriptions set expires_at=now() where user_id=${a.u.id}`;
   await assert.rejects(reserve(c.code, await client(a.u.id)), /expired/);
   await reconcile(await intent(a, "Weekly"));
-  assert.equal((await purchased(a.u.id)).filter((c) => c.state === "unclaimed").length, 2);
+  assert.equal((await purchased(a.u.id)).filter((c) => c.state === "unclaimed").length, 1);
+});
+
+test("coupon generation does not depend on gateway availability and funding alone generates nothing", async () => {
+  const a = await account();
+  await reconcile(await intent(a));
+  assert.equal((await purchased(a.u.id)).length, 0);
+  const gateways = await sql`select id,mode from gateways`;
+  try {
+    await sql`update gateways set mode='offline'`;
+    await reconcile(await intent(a, "Weekly"));
+    const [coupon] = await purchased(a.u.id);
+    assert.ok(coupon.code);
+    assert.equal(coupon.device_limit, 2);
+    assert.equal(coupon.devices_used, 0);
+    assert.equal((await sql`select id from network_sessions`).length, 0);
+  } finally {
+    for (const g of gateways) await sql`update gateways set mode=${g.mode} where id=${g.id}`;
+  }
+});
+
+test("weekly partial claim keeps the same code and one remaining device slot", async () => {
+  const a = await account();
+  await reconcile(await intent(a, "Weekly"));
+  const [coupon] = await purchased(a.u.id);
+  assert.ok(coupon.code);
+  const c = await client(a.u.id);
+  await reserve(coupon.code, c);
+  const [partial] = await purchased(a.u.id);
+  assert.equal(partial.code, coupon.code);
+  assert.equal(partial.state, "partial");
+  assert.equal(partial.devices_used, 1);
+  assert.equal(partial.devices_remaining, 1);
+  await reserve(coupon.code, c);
+  assert.equal((await purchased(a.u.id))[0].devices_remaining, 1);
 });

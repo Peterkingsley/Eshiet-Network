@@ -4,11 +4,17 @@ Source of truth is the approved Eshiet Network specification v1.3 and the engine
 
 ## Approved launch rules
 
-| Plan | Total | Stored kobo | Time from verified settlement | Single-use coupons | Aggregate maximum |
-|---|---:|---:|---:|---:|---:|
-| Daily | ₦700 | 70000 | 24 hours | 1 | 9 Mbps |
-| Weekly | ₦3,500 | 350000 | 168 hours | 2 | 9 Mbps |
-| Monthly | ₦10,000 | 1000000 | 720 hours | 2 | 9 Mbps |
+| Plan | Total | Stored kobo | Time from verified settlement | Coupon codes | Device slots | Aggregate maximum |
+|---|---:|---:|---:|---:|---:|---:|
+| Daily | ₦700 | 70000 | 24 hours | 1 | 1 | 9 Mbps |
+| Weekly | ₦3,500 | 350000 | 168 hours | 1 | 2 | 9 Mbps |
+| Monthly | ₦10,000 | 1000000 | 720 hours | 1 | 2 | 9 Mbps |
+
+Owner-approved revision, 28 December 2026: generate one code per purchase in
+the application database, with no gateway or MikroTik dependency. The same
+code registers distinct devices up to its snapshotted limit. A repeat claim
+from the same registered device reuses its slot. Only claiming requires trusted
+device identity and network authorization. Existing legacy codes are preserved.
 
 All plans have unlimited data. Throughput depends on capacity. One subscription shares a ceiling across all its devices and participating sites. Future price, speed, duration and coupon changes apply to new purchases. Capture the exact terms at checkout. Start the clock at verified payment even if the purchaser never claims a coupon. Renew only after expiry.
 

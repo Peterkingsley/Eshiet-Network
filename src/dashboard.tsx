@@ -3,7 +3,7 @@ import { z } from "zod";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
-import { check, money, plans, sql } from "./core.js";
+import { check, money, plans, sql, deviceLimit } from "./core.js";
 import { history, ledger } from "./payments.js";
 import { balanceText, duration, MobileWallet, TransactionRows } from "./product-ui.js";
 import { page, type App } from "./http.js";
@@ -18,19 +18,22 @@ export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof pur
       </header>
       {!coupons.length && (
         <Empty title="Your connection starts here" href="/buy" action="Choose a plan">
-          Buy a plan to receive your device coupons.
+          Buy a plan to receive your coupon code.
         </Empty>
       )}
       <div className="coupon-grid">
-        {coupons.map((c, i) => (
+        {coupons.map((c) => (
           <article className="coupon-card" key={c.id}>
             <header className="section-heading">
               <h3>
-                <Ticket aria-hidden size={18} /> Device coupon {i + 1}
+                <Ticket aria-hidden size={18} /> {c.plan_name} coupon
               </h3>
               <Status value={c.state} />
             </header>
             <small>Expires {date(c.expires_at)}</small>
+            <p>
+              {c.devices_used} of {c.device_limit} device slots used · {c.devices_remaining} remaining
+            </p>
             {c.code ? (
               <div className="coupon">
                 <code>{c.code}</code>
@@ -41,9 +44,9 @@ export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof pur
             ) : (
               <p>•••• {c.suffix}</p>
             )}
-            {c.state === "unclaimed" ? (
+            {["unclaimed", "partial"].includes(c.state) ? (
               <a className="button" href="/portal">
-                Claim on this device
+                {c.devices_used ? "Claim on another device" : "Claim on this device"}
               </a>
             ) : (
               <a href={c.state === "pending" ? "/portal" : "/devices"}>
@@ -55,14 +58,15 @@ export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof pur
       </div>
       {coupons.length > 0 && (
         <p className="muted">
-          Each coupon connects one device. Weekly and monthly plans include two coupons; claim the second
-          on another device or give it to someone you choose.
+          Each purchase gives you one code. Daily connects one device; weekly and monthly connect two.
+          Enter the same code on each device. Reconnecting an existing device does not use another slot.
         </p>
       )}
     </section>
   );
 }
 export function dashboardRoutes(app: App) {
+  app.get("/api/v1/me/coupons", async (req) => purchased((await member(req)).id));
   app.get("/api/v1/me/subscriptions", async (req) => subscriptions((await member(req)).id));
   app.get("/api/v1/me/devices", async (req) => devices((await member(req)).id));
   app.get("/dashboard", async (req, res) => {
@@ -457,7 +461,7 @@ export function dashboardRoutes(app: App) {
           rows={[
             ["Started", date(s.starts_at)],
             ["Expires", date(s.expires_at)],
-            ["Device coupons", s.plan.coupons],
+            ["Device limit", deviceLimit(s.plan)],
             ["Shared speed", `${s.plan.mbps} Mbps`],
           ]}
         />
@@ -495,15 +499,16 @@ export function dashboardRoutes(app: App) {
         <Details
           rows={[
             ["Duration", duration(p.days)],
-            ["Device coupons", p.coupons],
+            ["Coupon codes", 1],
+            ["Device limit", deviceLimit(p)],
             ["Shared speed", `${p.mbps} Mbps`],
             ["Starts", "When payment is verified"],
           ]}
         />
         <p className="notice">
-          {p.coupons === 1
+          {deviceLimit(p) === 1
             ? "One coupon for one device."
-            : "Two coupons for two different devices. You can gift the second coupon."}{" "}
+            : "One coupon for two different devices. Enter the same code on each device."}{" "}
           Connect at an available Eshiet Wi-Fi site. Renew after expiry.
         </p>
         <a className="button wide" href={`/buy/confirm?planId=${p.id}`}>
@@ -571,8 +576,8 @@ export function dashboardRoutes(app: App) {
           <Status value={o.status} />
           <p>
             {o.status === "paid"
-              ? "Your coupons are ready. Claim one on each device you want to connect."
-              : "Your coupons will be available once payment is verified."}
+              ? "Your coupon is ready. Use the same code on each device, up to your plan's device limit."
+              : "Your coupon will be available once payment is verified."}
           </p>
         </section>
         <Details
@@ -581,7 +586,8 @@ export function dashboardRoutes(app: App) {
             ["Payment method", o.payment_method],
             ["Placed", date(o.created_at)],
             ["Duration", duration(o.plan_snapshot.days)],
-            ["Coupons", o.plan_snapshot.coupons],
+            ["Coupon codes", coupons.length || 1],
+            ["Device limit", deviceLimit(o.plan_snapshot)],
           ]}
         />
         {s ? (

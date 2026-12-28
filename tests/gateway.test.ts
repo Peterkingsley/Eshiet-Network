@@ -29,7 +29,7 @@ test("signed gateway binds login, rejects forged context and simulates outages, 
   await sql`update gateways set mode='online' where id=${g.id}`;
   assert.equal(await gateway.getSessionStatus(c), "authorized");
   assert.equal(await gateway.getSessionStatus(c), "authorized");
-  assert.equal((await sql`select id from network_sessions where coupon_id=${id}`).length, 1);
+  assert.equal((await sql`select id from network_sessions where redemption_id=${id}`).length, 1);
   const roam = await verify(
     session,
     (await gateway.issueSession(other.id, session, a.u.id, proof.device)).context,
@@ -59,16 +59,22 @@ for (const name of ["Daily", "Weekly", "Monthly"]) {
       return gateway.verifyPortalSession(proof.context, session, user);
     };
     const excess = await client(buyer.u.id);
-    for (const [index, coupon] of codes.entries()) {
+    const coupon = codes[0];
+    const bound = [];
+    let lastClaim = "";
+    for (let index = 0; index < coupon.device_limit; index++) {
       const c = await client(index ? recipient.u.id : buyer.u.id);
       assert.ok(coupon.code);
       const id = await reserve(coupon.code, c);
       assert.equal(await gateway.authorizeClient(c, id), "authorized");
-      await assert.rejects(reserve(coupon.code, excess), /claimed/);
       assert.equal(await gateway.authorizeClient(excess, id), "denied");
-      await gateway.revokeClient(id);
-      assert.equal(await gateway.getSessionStatus(c), "denied");
+      bound.push(c);
+      lastClaim = id;
     }
+    assert.ok(coupon.code);
+    await assert.rejects(reserve(coupon.code, excess), /claimed/);
+    await gateway.revokeClient(lastClaim);
+    for (const c of bound) assert.equal(await gateway.getSessionStatus(c), "denied");
     assert.equal(await gateway.getSessionStatus(excess), "denied");
   });
 }

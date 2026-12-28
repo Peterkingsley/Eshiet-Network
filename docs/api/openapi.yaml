@@ -81,6 +81,10 @@ paths:
   /api/v1/me/devices:
     get:
       responses: {'200': {description: Own device aliases and claim state}}
+  /api/v1/me/coupons:
+    get:
+      summary: Purchaser-owned coupon codes and remaining device slots
+      responses: {'200': {description: Own coupons with code (null if expired or revoked), device_limit, devices_used and devices_remaining}}
   /api/v1/me/wallet:
     get:
       responses:
@@ -189,12 +193,14 @@ components:
   schemas:
     Plan:
       type: object
-      required: [id, name, price, days, coupons, mbps, version]
+      required: [id, name, price, days, coupons, device_limit, coupon_count, mbps, version]
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
         price: {type: integer, description: NGN kobo}
         days: {type: integer}
-        coupons: {type: integer}
+        coupons: {type: integer, deprecated: true, description: Legacy device allowance field; use device_limit}
+        device_limit: {type: integer, enum: [1, 2]}
+        coupon_count: {type: integer, enum: [1]}
         mbps: {type: integer, description: Shared maximum}
         version: {type: integer}

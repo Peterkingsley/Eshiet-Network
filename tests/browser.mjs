@@ -179,7 +179,7 @@ try {
     await p.waitForURL("**/orders/*");
     await audit(new URL(p.url()).pathname);
     const codes = await p.locator("code").allTextContents();
-    assert.equal(codes.length, 2);
+    assert.equal(codes.length, 1);
     await go("/portal");
     await click("Connect to demo site");
     await audit("/portal");

@@ -69,19 +69,19 @@ export class MockGateway implements NetworkGateway {
   async authorizeClient(c: Client, id: string): Promise<Decision> {
     return sql.begin(async (tx) => {
       // Recheck the entitlement after reserving it. The binding survives a timeout.
-      const [row] =
-        await tx`select s.id from subscriptions s join coupons q on q.subscription_id=s.id where q.id=${id} for update of s,q`;
+      const [row] = await tx`select s.id from subscriptions s join coupons q on q.subscription_id=s.id
+          join coupon_redemptions r on r.coupon_id=q.id where r.id=${id} for update of s,q`;
       if (!row || c.expires <= Date.now()) return "denied";
       const [v] =
-        await tx`select v.*,g.mode,g.site_id,s.ceiling_mbps from coupon_status v join devices d on v.device_id=d.id
+        await tx`select v.*,g.mode,g.site_id,s.ceiling_mbps from coupon_device_status v join devices d on v.device_id=d.id
  join users u on u.id=v.claimant join gateways g on g.id=${c.gateway} join sites s on s.id=g.site_id
  where v.id=${id} and v.claimant=${c.user} and d.identity_hash=${c.identity} and s.id=${c.site} and s.active and u.status='active' and v.state in ('pending','authorized') for share of g,s,u`;
       if (!v) return "denied";
       const decision = v.mode === "online" ? "authorized" : v.mode === "denied" ? "denied" : "pending";
       const cap = Math.min(v.speed_policy_snapshot.mbps, v.ceiling_mbps ?? Infinity);
-      await tx`insert into network_sessions(coupon_id,gateway_id,nonce,aggregate_mbps,decision)
- values(${id},${c.gateway},${c.nonce},${cap},${decision}) on conflict(coupon_id,nonce) do update set decision=excluded.decision,checked_at=clock_timestamp(),aggregate_mbps=excluded.aggregate_mbps`;
-      await tx`update coupon_redemptions set state=${decision === "authorized" ? "authorized" : "pending"} where coupon_id=${id}`;
+      await tx`insert into network_sessions(coupon_id,redemption_id,gateway_id,nonce,aggregate_mbps,decision)
+ values(${v.coupon_id},${id},${c.gateway},${c.nonce},${cap},${decision}) on conflict(redemption_id,nonce) do update set decision=excluded.decision,checked_at=clock_timestamp(),aggregate_mbps=excluded.aggregate_mbps`;
+      await tx`update coupon_redemptions set state=${decision === "authorized" ? "authorized" : "pending"} where id=${id}`;
       await tx`update devices set last_seen_at=now() where id=${v.device_id}`;
       if (v.mode === "online") await tx`update gateways set last_seen_at=now() where id=${c.gateway}`;
       return decision;
@@ -89,11 +89,11 @@ export class MockGateway implements NetworkGateway {
   }
   async getSessionStatus(c: Client): Promise<Decision> {
     const [row] =
-      await sql`select v.id from coupon_status v join devices d on v.device_id=d.id where v.claimant=${c.user} and d.identity_hash=${c.identity} and v.state in ('pending','authorized') order by v.expires_at desc limit 1`;
+      await sql`select v.id from coupon_device_status v join devices d on v.device_id=d.id where v.claimant=${c.user} and d.identity_hash=${c.identity} and v.state in ('pending','authorized') order by v.expires_at desc limit 1`;
     return row ? this.authorizeClient(c, row.id) : "denied";
   }
   async revokeClient(id: string) {
-    await sql`update coupons set revoked=true where id=${id}`;
+    await sql`update coupons set revoked=true where id=(select coupon_id from coupon_redemptions where id=${id})`;
   }
 }
 export const gateway = new MockGateway();

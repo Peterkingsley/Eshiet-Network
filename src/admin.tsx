@@ -188,7 +188,10 @@ export function adminRoutes(app: App) {
       ? await sql`select s.*,u.normalized_email from subscriptions s join users u on u.id=s.user_id where s.expires_at>now() and s.status='active' and u.status='active' and concat_ws(' ',s.id,u.normalized_email) ilike ${term} order by s.expires_at limit 100`
       : [];
     const coupons = support
-      ? await sql`select c.id,v.state,v.device_id,v.claimant,v.expires_at,u.normalized_email from coupon_status v join coupons c using(id) join users u on u.id=v.owner where concat_ws(' ',v.id,v.state,u.normalized_email,v.claimant,v.device_id) ilike ${term} order by v.expires_at desc limit 100`
+      ? await sql`select c.id,v.state,v.device_limit,v.devices_used,v.devices_remaining,v.expires_at,u.normalized_email from coupon_status v join coupons c using(id) join users u on u.id=v.owner
+        where concat_ws(' ',v.id,v.state,u.normalized_email) ilike ${term}
+        or exists(select 1 from coupon_redemptions r where r.coupon_id=c.id and concat_ws(' ',r.id,r.claimant,r.device_id) ilike ${term})
+        order by v.expires_at desc limit 100`
       : [];
     const sites = network
       ? await sql`select g.id,g.mode,g.last_seen_at,s.name,s.version,s.ceiling_mbps,s.active from gateways g join sites s on s.id=g.site_id order by s.name`

@@ -6,7 +6,7 @@ import {
   Ticket,
   ReceiptText,
 } from "lucide-react";
-import { money, type Plan } from "./core.js";
+import { money, deviceLimit, type Plan } from "./core.js";
 import { Details, Fields, Shell } from "./ui.js";
 
 export const balanceText = (minor: number) =>
@@ -48,8 +48,8 @@ export function PlanChooser({
                   <span>
                     <strong>{plan.name}</strong>
                     <small>
-                      Unlimited data for {duration(plan.days)} · {plan.coupons} device
-                      {plan.coupons === 1 ? "" : "s"}
+                      Unlimited data for {duration(plan.days)} · {deviceLimit(plan)} device
+                      {deviceLimit(plan) === 1 ? "" : "s"}
                     </small>
                   </span>
                   <b>{money(plan.price)}</b>
@@ -98,7 +98,8 @@ export function PurchaseReview({
         <h2>{plan.name} unlimited</h2>
         <strong className="amount">{money(plan.price)}</strong>
         <p>
-          {duration(plan.days)} · {plan.coupons} device coupon{plan.coupons === 1 ? "" : "s"}
+          {duration(plan.days)} · One coupon for {deviceLimit(plan)} device
+          {deviceLimit(plan) === 1 ? "" : "s"}
         </p>
       </article>
       <Details
@@ -112,7 +113,8 @@ export function PurchaseReview({
         ]}
       />
       <p className="notice">
-        Your plan starts when payment is verified. Claim each coupon on the device you want to connect.
+        Your plan starts when payment is verified. You receive one coupon code. Claim the same code on
+        each device you want to connect, up to your plan's device limit.
       </p>
       {active ? (
         <div className="notice">

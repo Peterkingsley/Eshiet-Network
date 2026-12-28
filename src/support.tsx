@@ -50,7 +50,7 @@ export function supportRoutes(app: App) {
             ],
             [
               "How many coupons do I get?",
-              "Daily includes one device coupon. Weekly and monthly include two coupons, each for a different device. You can gift the second coupon.",
+              "Every purchase generates one coupon code. Daily allows one device; Weekly and Monthly allow two devices using the same code. Reconnecting a registered device does not use another slot.",
             ],
             [
               "When does my plan start?",

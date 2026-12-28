@@ -21,9 +21,9 @@ Open [localhost:3000](http://localhost:3000) using the exact origin in `.env`. L
 
 All accounts below use the generated `DEMO_PASSWORD` from the local `.env`. Use separate browser profiles for different devices.
 
-1. Sign in as `customer@example.test`. Open Wallet, enter 3500 naira, review, then simulate success. Buy Weekly with the wallet. Two copyable coupons appear on the dashboard.
-2. On the first device open Claim coupon, connect to Demo North and enter one code. Reconnect to test the same binding. A second claim of this code must fail.
-3. Sign in as `friend@example.test` in another browser profile. Connect at Demo South and enter the gifted second code. The recipient sees their device. Only the purchaser sees the codes.
+1. Sign in as `customer@example.test`. Fund the wallet, then purchase a plan. Every purchase generates one copyable coupon code without calling a network gateway. Daily allows one device; Weekly and Monthly allow two.
+2. On the first device open Claim coupon, connect to Demo North and enter the code. Reconnect or enter the same code again on the same device: it must keep the same slot.
+3. For Weekly or Monthly, open another browser profile/device and enter the SAME code at Demo South. A third distinct device must be rejected. Daily rejects a second device. Only the purchaser sees the stored code; each claimant sees their own device.
 4. The friend can also buy Daily via direct mock Kora checkout. A pending or failed checkout grants no entitlement. A paid plan starts immediately and blocks renewal through expiry.
 5. Sign in as `admin@example.test` and open Staff tools. Preview a seven-day extension under Active subscriptions and confirm. Test adjustments with the second administrator `approver@example.test`. Use `operator@example.test` to simulate a gateway timeout, then return it to online and retry from the claiming device. Use `support@example.test` to answer a ticket.
 

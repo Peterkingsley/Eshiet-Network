@@ -26,8 +26,8 @@ export async function PlanEditor(csrf: string | undefined) {
               <input type="number" name="days" defaultValue={p.days} min="1" max="365" required />
             </label>
             <label>
-              Coupons
-              <input type="number" name="coupons" defaultValue={p.coupons} min="1" max="10" required />
+              Device limit (one coupon code per purchase)
+              <input type="number" name="coupons" defaultValue={p.coupons} min="1" max="2" required />
             </label>
             <label>
               Shared Mbps
@@ -57,7 +57,7 @@ export function planRoutes(app: App) {
         id: z.uuid(),
         price: n,
         days: n.max(365),
-        coupons: n.max(10),
+        coupons: n.max(2),
         mbps: n,
         active: z.literal("on").optional(),
         version: n,
