@@ -43,6 +43,15 @@ const audit = async (path) => {
     await p.setViewportSize({ width, height: 844 });
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))
       issues.push([path, width, "overflow"]);
+    const oldBrandColors = await p.evaluate(() =>
+      [...document.querySelectorAll("*")].some((el) => {
+        const style = getComputedStyle(el);
+        return [style.color, style.backgroundColor, style.borderColor].some((value) =>
+          ["rgb(125, 57, 235)", "rgb(198, 255, 51)", "rgb(141, 228, 173)"].includes(value),
+        );
+      }),
+    );
+    if (oldBrandColors) issues.push([path, width, "obsolete brand colour"]);
     const gradients = await p.evaluate(() =>
       [...document.querySelectorAll("*")].some((element) =>
         /gradient\(/.test(getComputedStyle(element).backgroundImage),
@@ -81,66 +90,32 @@ try {
     Math.ceil(durations.sort((a, b) => a - b)[60]),
   );
   await audit("/");
-  for (const name of [
-    "Unlimited Data Plans",
-    "Simple Device Coupons",
-    "Your Connected Devices",
-    "Your Eshiet Wallet",
-  ]) {
+  for (const name of ["Students", "Work & business", "Everyday life"]) {
     const tab = p.getByRole("tab", { name, exact: true });
     await tab.click();
     assert.equal(await tab.getAttribute("aria-selected"), "true");
     assert.equal(await p.getByRole("tabpanel").count(), 1);
   }
-  await p.getByRole("tab", { name: "Your Eshiet Wallet", exact: true }).press("ArrowRight");
+  await p.getByRole("tab", { name: "Students", exact: true }).press("ArrowRight");
   assert.equal(
-    await p
-      .getByRole("tab", { name: "Unlimited Data Plans", exact: true })
-      .getAttribute("aria-selected"),
+    await p.getByRole("tab", { name: "Work & business", exact: true }).getAttribute("aria-selected"),
     "true",
   );
-  await p.getByRole("tab", { name: "Your Eshiet Wallet", exact: true }).click();
+  await p.getByRole("tab", { name: "Students", exact: true }).click();
+  await p.locator(".en-mobile-menu > summary").click();
+  assert.equal(await p.getByRole("navigation", { name: "Mobile", exact: true }).isVisible(), true);
+  await p.locator(".en-mobile-menu > summary").press("Escape");
   if (process.env.CAPTURE)
     for (const width of [736, 1440, 390]) {
       await p.setViewportSize({ width, height: 1308 });
       await p.evaluate(() => document.fonts.ready);
-      if (width === 736) {
-        const landmarks = await p.evaluate(() => {
-          const box = (selector) => {
-            const rect = document.querySelector(selector).getBoundingClientRect();
-            return {
-              x: rect.x + window.scrollX,
-              y: rect.y + window.scrollY,
-              width: rect.width,
-              height: rect.height,
-              bottom: rect.bottom + window.scrollY,
-            };
-          };
-          return {
-            hero: box(".lp-hero"),
-            phone: box(".lp-hero-gallery>.lp-phone"),
-            feature: box(".lp-product-panel"),
-            portrait: box(".lp-plan-photo"),
-            cards: box(".lp-use-case-track"),
-          };
-        });
-        console.log("Reference landmarks", JSON.stringify(landmarks));
-        for (const [name, edge, target, tolerance] of [
-          ["hero", "x", 44, 1],
-          ["hero", "y", 44, 1],
-          ["hero", "bottom", 441, 2],
-          ["phone", "x", 312, 2],
-          ["phone", "y", 270, 2],
-          ["feature", "x", 296, 2],
-          ["feature", "y", 688, 3],
-          ["portrait", "x", 509, 2],
-          ["portrait", "y", 722, 3],
-          ["cards", "y", 1070, 3],
-        ])
-          assert.ok(
-            Math.abs(landmarks[name][edge] - target) <= tolerance,
-            `${name}.${edge}: ${landmarks[name][edge]} vs reference ${target}`,
-          );
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+      if (width === 390) {
+        const heading = await p.locator(".en-hero h1").evaluate((el) => ({
+          height: el.getBoundingClientRect().height,
+          lineHeight: parseFloat(getComputedStyle(el).lineHeight),
+        }));
+        assert.ok(heading.height <= heading.lineHeight * 2.1, "Mobile headline stays on two lines");
       }
       await p.screenshot({ path: `test-results/landing-${width}.png`, fullPage: true });
     }
@@ -163,6 +138,7 @@ try {
     await audit("/dashboard");
     await audit("/wallet");
     await p.locator("[name=amount]").fill("3500");
+    assert.equal(await p.locator("[data-amount-preview]").innerText(), "₦3,500.00");
     await click("Continue");
     await audit(new URL(p.url()).pathname);
     await click("Simulate success");

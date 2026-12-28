@@ -6,16 +6,18 @@
 }
 :root {
   color-scheme: dark;
-  --black: #000;
-  --violet: #7d39eb;
-  --lime: #c6ff33;
+  --navy: #101828;
+  --cream: #fff4e8;
+  --black: var(--navy);
+  --orange: #ff6b00;
+  --accent: #ff6b00;
   --white: #fff;
-  --surface: #141216;
-  --raised: #1d1922;
-  --line: #353039;
-  --muted: #b8b2c1;
-  --credit: #c6ff33;
-  --debit: #ffabbc;
+  --surface: #182437;
+  --raised: #21314b;
+  --line: #3b4961;
+  --muted: #bac4d4;
+  --credit: #ff6b00;
+  --debit: #ffbd94;
   --radius: 20px;
 }
 * {
@@ -107,7 +109,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 summary:focus-visible {
-  outline: 3px solid var(--lime);
+  outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
 input,
@@ -115,8 +117,8 @@ select,
 textarea {
   width: 100%;
   min-width: 0;
-  background: #201c25;
-  border: 1px solid #544c5d;
+  background: #1e2c43;
+  border: 1px solid #52617a;
   border-radius: 12px;
   padding: 14px 16px;
   color: #fff;
@@ -124,7 +126,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #aaa3b4;
+  color: #aebbcd;
   opacity: 1;
 }
 input[type="checkbox"],
@@ -133,12 +135,12 @@ input[type="radio"] {
   min-height: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--lime);
+  accent-color: var(--accent);
   flex-shrink: 0;
 }
 input[readonly] {
   color: var(--muted);
-  background: #171419;
+  background: #162136;
 }
 textarea {
   resize: vertical;
@@ -178,7 +180,7 @@ legend {
   font-weight: 400;
 }
 .form a {
-  color: #d1b3ff;
+  color: #ffb780;
 }
 .form p {
   margin: 0;
@@ -195,33 +197,33 @@ legend {
   gap: 10px;
   min-height: 50px;
   padding: 14px 24px;
-  background: var(--lime);
+  background: var(--accent);
   border: 1px solid transparent;
   border-radius: 14px;
   font: inherit;
   font-size: 14px;
   font-weight: 750;
-  color: #000;
+  color: #101828;
   cursor: pointer;
   text-decoration: none;
   line-height: 1.4;
 }
 .button:hover,
 .product-primary:hover {
-  background: #d5ff70;
+  background: #ff923d;
   text-decoration: none;
 }
 .button.outline {
   background: transparent;
   color: #fff;
-  border-color: #5a5262;
+  border-color: #52617a;
 }
 .button.outline:hover {
-  background: #22192b;
+  background: #21314b;
 }
 .button.light {
   background: #fff;
-  color: #000;
+  color: #101828;
 }
 .button.compact {
   min-height: 42px;
@@ -240,14 +242,14 @@ legend {
   margin-top: 24px;
   font-size: 13px;
   font-weight: 650;
-  color: #d1b3ff;
+  color: #ffb780;
 }
 .eyebrow,
 .product-wordmark {
   font-size: 10px;
   letter-spacing: 0.1em;
   font-weight: 750;
-  color: var(--lime);
+  color: var(--accent);
   text-transform: uppercase;
   margin-bottom: 10px;
 }
@@ -288,20 +290,20 @@ legend {
 }
 .mark i {
   height: 8px;
-  background: var(--lime);
+  background: var(--accent);
   border-radius: 3px;
 }
 .mark i:nth-child(2) {
-  background: var(--violet);
+  background: var(--orange);
 }
 .mark i:nth-child(3) {
-  background: var(--violet);
+  background: var(--orange);
 }
 .brand-symbol {
   display: grid;
   place-items: center;
-  background: var(--lime);
-  color: #000;
+  background: var(--accent);
+  color: #101828;
   width: 32px;
   height: 32px;
   border-radius: 10px;
@@ -315,7 +317,7 @@ legend {
   line-height: 1.8;
 }
 .panel a:not(.button) {
-  color: #d1b3ff;
+  color: #ffb780;
 }
 .auth-panel {
   max-width: 520px;
@@ -340,9 +342,9 @@ legend {
 }
 .auth-panel .sandbox-note,
 .sandbox-note {
-  background: #241936;
-  border: 1px solid #62428b;
-  color: #e5d9f5;
+  background: #21314b;
+  border: 1px solid #52617a;
+  color: #fff4e8;
   padding: 16px;
   border-radius: 12px;
 }
@@ -389,7 +391,7 @@ nav a {
 .section h2 em,
 .cta h2 em {
   font-style: normal;
-  color: var(--lime);
+  color: var(--accent);
 }
 .hero .lede {
   max-width: 510px;
@@ -399,7 +401,7 @@ nav a {
 .hero-art {
   border-radius: 32px;
   overflow: hidden;
-  background: var(--violet);
+  background: var(--orange);
   aspect-ratio: 1;
 }
 .hero-art img {
@@ -429,13 +431,13 @@ nav a {
   justify-content: center;
   gap: 24px;
   padding: 20px;
-  background: var(--violet);
+  background: var(--orange);
   color: #fff;
   font-size: 11px;
   flex-wrap: wrap;
 }
 .ticker b {
-  color: var(--lime);
+  color: var(--accent);
 }
 .section {
   max-width: 1200px;
@@ -465,7 +467,7 @@ nav a {
   place-items: center;
   width: 40px;
   height: 40px;
-  background: var(--violet);
+  background: var(--orange);
   border-radius: 12px;
 }
 .steps h3 {
@@ -475,12 +477,12 @@ nav a {
   position: relative;
 }
 .plan.featured {
-  border: 2px solid var(--lime);
+  border: 2px solid var(--accent);
 }
 .popular {
   display: inline-block;
-  background: var(--lime);
-  color: #000;
+  background: var(--accent);
+  color: #101828;
   padding: 4px 8px;
   border-radius: 6px;
   font-size: 10px;
@@ -517,7 +519,7 @@ nav a {
 .cta {
   max-width: 1200px;
   margin: 40px auto;
-  background: var(--violet);
+  background: var(--orange);
   border-radius: 28px;
   padding: 48px;
   display: flex;

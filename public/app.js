@@ -150,10 +150,10 @@ for (const tab of featureTabs) {
     featureTabs[next].focus();
   });
 }
-for (const menu of document.querySelectorAll(".lp-header details")) {
+for (const menu of document.querySelectorAll(".en-header details")) {
   menu.addEventListener("toggle", () => {
     if (menu.open)
-      for (const other of document.querySelectorAll(".lp-header details"))
+      for (const other of document.querySelectorAll(".en-header details"))
         if (other !== menu) other.open = false;
   });
   menu.addEventListener("keydown", (event) => {

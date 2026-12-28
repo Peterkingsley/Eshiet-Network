@@ -27,13 +27,13 @@
   font-size: 16px;
 }
 .balance-card {
-  background: var(--violet);
+  background: var(--orange);
   border-radius: 26px;
   padding: 28px;
   margin-bottom: 28px;
 }
 .balance-card > span {
-  color: #eee1ff;
+  color: #101828;
   font-size: 12px;
 }
 .balance-card h1 {
@@ -72,7 +72,7 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  background: #000;
+  background: #101828;
   border-radius: 14px;
   color: #fff;
 }
@@ -80,7 +80,7 @@
   text-decoration: none;
 }
 .balance-actions > a:hover > span {
-  color: var(--lime);
+  color: var(--accent);
 }
 .wallet-transactions .section-heading h2 {
   font-size: 18px;
@@ -92,7 +92,7 @@
   position: relative;
 }
 .subscription-card > svg {
-  color: var(--lime);
+  color: var(--accent);
 }
 .subscription-card .eyebrow {
   margin-top: 20px;
@@ -106,7 +106,7 @@
 .countdown {
   font-variant-numeric: tabular-nums;
   font-weight: 650;
-  color: var(--lime);
+  color: var(--accent);
   font-size: 18px;
 }
 .balance-strip {
@@ -148,22 +148,22 @@
   margin: 0;
 }
 .plan-option:has(input:checked) {
-  border: 2px solid var(--lime);
+  border: 2px solid var(--accent);
   padding: 21px;
-  background: #1a2011;
+  background: #382b20;
 }
 .plan-option > input {
   appearance: none;
   width: 24px;
   height: 24px;
-  border: 2px solid #81768c;
+  border: 2px solid #8493ab;
   border-radius: 50%;
   padding: 0;
   min-height: 24px;
-  background: #000;
+  background: #101828;
 }
 .plan-option > input:checked {
-  border: 7px solid var(--lime);
+  border: 7px solid var(--accent);
 }
 .plan-option > span {
   flex: 1;
@@ -193,7 +193,7 @@
   margin: 28px 0 !important;
 }
 .plan-summary > svg {
-  color: var(--lime);
+  color: var(--accent);
   margin-bottom: 20px;
 }
 .plan-summary h2 {
@@ -226,7 +226,7 @@
 .fund-amount > svg {
   display: block;
   margin: 0 auto 24px;
-  color: var(--lime);
+  color: var(--accent);
   width: 32px;
   height: 32px;
 }
@@ -255,16 +255,16 @@
 }
 .amount-presets button {
   flex: 1;
-  background: #23192e;
-  border: 1px solid #59416e;
-  color: #e2ccff;
+  background: #21314b;
+  border: 1px solid #52617a;
+  color: #fff4e8;
   border-radius: 10px;
   padding: 10px;
   font-size: 12px;
 }
 .amount-presets button:hover {
-  border-color: var(--lime);
-  color: var(--lime);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .payment-amount {
   text-align: center;
@@ -295,7 +295,7 @@
   font-size: 12px;
   overflow-wrap: anywhere;
   min-width: 0;
-  color: #d8c4ef;
+  color: #fff4e8;
 }
 .success-screen {
   text-align: center;
@@ -312,11 +312,11 @@
   place-items: center;
   width: 100px;
   height: 100px;
-  background: var(--lime);
-  color: #000;
-  border: 12px solid #384b0e;
+  background: var(--accent);
+  color: #101828;
+  border: 12px solid #a04713;
   border-radius: 50%;
-  outline: 12px solid #1a2405;
+  outline: 12px solid #21314b;
   margin: 24px 0 44px;
   flex-shrink: 0;
 }
@@ -368,7 +368,7 @@
   text-align: center;
   font-size: 11px;
   position: relative;
-  color: #d4cddc;
+  color: #bac4d4;
 }
 .payment-progress li:before {
   content: "";
@@ -377,7 +377,7 @@
   left: 50%;
   right: -50%;
   height: 3px;
-  background: #526b17;
+  background: #a04713;
 }
 .payment-progress li:last-child:before {
   display: none;
@@ -387,10 +387,10 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  background: var(--lime);
-  border: 5px solid #526b17;
+  background: var(--accent);
+  border: 5px solid #a04713;
   border-radius: 50%;
-  color: #000;
+  color: #101828;
   z-index: 1;
 }
 .receipt-actions {
@@ -413,7 +413,7 @@
   font-size: 12px;
 }
 .receipt-actions svg {
-  color: var(--lime);
+  color: var(--accent);
   width: 24px;
   height: 24px;
 }
@@ -429,7 +429,7 @@
   font-size: 19px;
 }
 .receipt-page .summary-grid > div {
-  background: #1b1721;
+  background: #21314b;
   padding: 16px;
 }
 .plan-summary .success-icon {
@@ -576,4 +576,18 @@
   .receipt-page .summary-grid strong {
     font-size: 20px;
   }
+}
+
+/* The balance card uses the same solid orange as the rest of the product. */
+.balance-card,
+.balance-card h1,
+.balance-card h1 small,
+.balance-card p,
+.balance-card > span,
+.balance-actions > a {
+  color: var(--navy);
+}
+.balance-actions > a > span {
+  color: var(--cream);
+  background: var(--navy);
 }

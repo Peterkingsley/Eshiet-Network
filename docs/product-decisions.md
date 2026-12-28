@@ -33,7 +33,7 @@ All plans have unlimited data. Throughput depends on capacity. One subscription 
 | How does a dispute affect access? | Suspend disputed access for review. Record reversals separately. Freeze disputed wallet funds when a reversal would overdraw. | Preserve financial history and flag exceptions. |
 | How should the simulator share bandwidth? | Allocate spare capacity to busy devices and divide equally when both saturate the link. | Illustrative until measured on hardware. |
 | How should staff grant free time? | Preview eligible active subscriptions and extend expiry, including unused coupons. Require explicit cohort and duration. | New entitlements for expired accounts or future signups await separate rules. |
-| How should branding work? | Use a text name and provisional navy, white, blue and yellow tokens from the Foundation reference. | No production logo, trademark substitution or third-party screenshot assets. |
+| How should branding work? | Owner approved Orange #FF6B00, Midnight Blue #101828, Cream #FFF4E8 and White #FFFFFF on 28 December 2026. Use flat colours across all screens. | Public-page layout follows the supplied SpeedNumx reference with Eshiet-specific copy and original HTML/CSS product illustrations. See brand-ui.md. |
 
 ## Decisions to obtain
 
