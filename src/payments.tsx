@@ -43,8 +43,17 @@ export function registerPaymentRoutes(app: App) {
   });
   app.get("/buy/confirm", async (req, res) => {
     const u = await current(req);
-    if (!u) return res.redirect("/login");
     const { planId } = z.object({ planId: z.uuid() }).parse(req.query);
+    if (!u) {
+      res.setCookie("eshiet_selected_plan", planId, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.APP_MODE !== "local",
+        maxAge: 3600,
+      });
+      return res.redirect("/login");
+    }
     const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
     const plan = offers.find((offer) => offer.id === planId);
     if (!plan) return res.redirect("/buy");
@@ -234,7 +243,7 @@ export function registerPaymentRoutes(app: App) {
               {unavailableCheckout
                 ? "The payment provider did not return a checkout page. This is a connection or configuration problem on our side, not a declined card or bank transfer. Contact support with the reference below."
                 : pendingCheckout
-                  ? "We couldn't confirm whether checkout was created. Check this payment's status before starting another deposit."
+                  ? "We couldn't confirm whether checkout was created. Check this payment's status before starting another payment."
                   : p.review
                     ? "Please contact support before making another payment."
                     : "Check your payment details and try again. Your wallet is credited only after a verified payment."}
@@ -256,7 +265,7 @@ export function registerPaymentRoutes(app: App) {
         ) : (
           <>
             <section className="payment-amount">
-              <p>You're adding</p>
+              <p>{p.wallet_topup_id ? "You're adding" : "Wi-Fi plan purchase"}</p>
               <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
               <Status value={p.status} />
             </section>
@@ -269,7 +278,9 @@ export function registerPaymentRoutes(app: App) {
               <Details
                 rows={[
                   ["Amount to pay", balanceText(Number(p.amount_minor))],
-                  ["Wallet credit", balanceText(Number(p.credit ?? 0))],
+                  ...(p.wallet_topup_id
+                    ? [["Wallet credit", balanceText(Number(p.credit))] as [string, string]]
+                    : []),
                   ["Processing fee", balanceText(Number(p.fee_minor ?? 0))],
                   ["Provider", p.provider === "mock" ? "Local payment simulator" : "Kora checkout"],
                 ]}

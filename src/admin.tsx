@@ -194,7 +194,7 @@ export function adminRoutes(app: App) {
         order by v.expires_at desc limit 100`
       : [];
     const sites = network
-      ? await sql`select g.id,g.mode,g.last_seen_at,s.name,s.version,s.ceiling_mbps,s.active from gateways g join sites s on s.id=g.site_id order by s.name`
+      ? await sql`select g.id,g.mode,g.last_seen_at,s.name,s.version,s.ceiling_mbps,s.public_address,s.active from gateways g join sites s on s.id=g.site_id order by s.name`
       : [];
     const pending = admin ? await sql`select * from adjustment_requests where approver is null` : [];
     const [summary] =
@@ -475,6 +475,14 @@ export function adminRoutes(app: App) {
                     <label>
                       Name
                       <input name="name" defaultValue={s?.name} required />
+                    </label>
+                    <label>
+                      Public hotspot address (leave blank to keep this site unlisted)
+                      <input
+                        name="public_address"
+                        maxLength={200}
+                        defaultValue={s?.public_address ?? ""}
+                      />
                     </label>
                     <label>
                       Site ceiling in Mbps (optional)

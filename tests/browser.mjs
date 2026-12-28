@@ -93,7 +93,7 @@ try {
   const planChoices = p.locator(".en-price-card .en-button");
   assert.equal(await planChoices.count(), 3);
   for (const link of await planChoices.all()) {
-    assert.match(await link.getAttribute("href"), /^\/buy\?planId=.+/);
+    assert.match(await link.getAttribute("href"), /^\/buy\/confirm\?planId=.+/);
   }
   const coverageLink = p.getByRole("link", { name: "Check availability", exact: true });
   await coverageLink.click();

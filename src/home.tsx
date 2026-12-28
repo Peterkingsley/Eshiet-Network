@@ -1,11 +1,13 @@
-import { Check, ChevronRight, MapPin, Menu, Smartphone, Ticket, Wallet, Wifi } from "lucide-react";
+import { Check, ChevronRight, MapPin, Menu, Ticket, Wallet, Wifi } from "lucide-react";
 import { money, deviceLimit, type Plan } from "./core.js";
 
 function Brand() {
   return (
     <a className="en-brand" href="/" aria-label="Eshiet Network home">
       <span>
-        <Wifi size={21} aria-hidden />
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" d="M4 3h18l-3 4H4zm0 7h14l-3 4H4zm0 7h10l-3 4H4z" />
+        </svg>
       </span>
       <b>
         Eshiet <span>Network</span>
@@ -16,11 +18,15 @@ function Brand() {
 const faqs = [
   [
     "How does Eshiet Network work?",
-    "Create an account, fund your wallet and buy a plan. You receive one coupon code, which you claim on the device you want to connect at an Eshiet Wi-Fi location.",
+    "Choose a plan and sign in. Pay at checkout or use your wallet balance. You receive one coupon code, which you claim on the device you want to connect at an Eshiet Wi-Fi location.",
   ],
   [
     "How many devices can I connect?",
     "Daily allows one device. Weekly and Monthly allow two different devices using the same coupon code. Reconnecting a registered device doesn't use another slot.",
+  ],
+  [
+    "What speed can I expect?",
+    "The plan speed is shared by connected devices. Signal strength and the number of people using a hotspot affect actual speeds. We haven’t published measured speeds or a fair-use threshold. Ask support about your site before relying on it for live classes or video calls.",
   ],
   [
     "How do I fund my wallet?",
@@ -36,8 +42,23 @@ const faqs = [
   ],
 ];
 
-export function Home({ offers }: { offers: Plan[] }) {
+export function Home({
+  offers,
+  locations,
+  area,
+}: {
+  offers: Plan[];
+  locations: { name: string; public_address: string }[];
+  area: string;
+}) {
   const dailyPlan = offers.find((plan) => plan.days === 1);
+  const matches = locations.filter((site) =>
+    area
+      .toLowerCase()
+      .split(/\s+/)
+      .every((word) => `${site.name} ${site.public_address}`.toLowerCase().includes(word)),
+  );
+  const lowestDailyRate = Math.min(...offers.map((plan) => plan.price / plan.days));
   return (
     <main className="eshiet-landing" id="main">
       <a className="en-skip" href="#plans">
@@ -73,15 +94,16 @@ export function Home({ offers }: { offers: Plan[] }) {
       </header>
       <section className="en-hero en-container" aria-labelledby="hero-title">
         <div className="en-hero-copy">
-          <p className="en-overline">Prepaid internet access</p>
+          <p className="en-overline">Eshiet prepaid Wi-Fi</p>
           <h1 id="hero-title">
-            Unlimited Wi-Fi
+            Unlimited Wi-Fi.
             <br />
-            {dailyPlan ? `from ${money(dailyPlan.price)}` : "for your devices"}
+            One fixed price.
           </h1>
           <p className="en-hero-description">
-            Choose a daily, weekly or monthly plan and connect at an Eshiet Wi-Fi location. Pay in Naira
-            from your Eshiet wallet.
+            Connect your phone or laptop at an Eshiet hotspot. Choose how long you need,
+            {dailyPlan ? ` from ${money(dailyPlan.price)} for 24 hours` : " from a day to a month"}, and
+            use unlimited data until your plan ends.
           </p>
           <div className="en-hero-actions">
             <a className="en-button" href="#plans">
@@ -95,26 +117,59 @@ export function Home({ offers }: { offers: Plan[] }) {
             Already have a coupon? <a href="/portal">Claim it here</a>.
           </p>
         </div>
-        <aside className="en-service-info" aria-labelledby="service-heading">
-          <h2 id="service-heading">About the service</h2>
-          <dl>
-            <div>
-              <MapPin size={20} aria-hidden />
-              <dt>Where it works</dt>
-              <dd>Within range of an Eshiet Wi-Fi location.</dd>
-            </div>
-            <div>
-              <Smartphone size={20} aria-hidden />
-              <dt>Devices included</dt>
-              <dd>One device on Daily. Two on Weekly and Monthly.</dd>
-            </div>
-            <div>
-              <Ticket size={20} aria-hidden />
-              <dt>How you connect</dt>
-              <dd>Purchase a plan, then claim your coupon on each device.</dd>
-            </div>
-          </dl>
-        </aside>
+        <figure className="en-hero-photo">
+          <img
+            src="/assets/images/eshiet-mobile-user.webp"
+            alt="A man using his phone outside"
+            fetchPriority="high"
+            width="740"
+            height="920"
+          />
+        </figure>
+      </section>
+      <section
+        className="en-availability en-container"
+        id="availability"
+        aria-labelledby="availability-heading"
+      >
+        <MapPin size={28} aria-hidden />
+        <div>
+          <h2 id="availability-heading">Find an Eshiet hotspot</h2>
+          <p>
+            Search by community, street or site name. You need to be within Wi-Fi range of the hotspot to
+            connect.
+          </p>
+          <form action="/#availability" method="get" className="en-location-search">
+            <label htmlFor="area">Location</label>
+            <input
+              id="area"
+              name="area"
+              type="search"
+              maxLength={120}
+              defaultValue={area}
+              placeholder="Street or community"
+            />
+            <button className="en-button" type="submit">
+              Check coverage
+            </button>
+          </form>
+          {matches.length ? (
+            <ul>
+              {matches.map((site) => (
+                <li key={site.name}>
+                  <strong>{site.name}</strong> · {site.public_address}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              {area
+                ? `No published hotspot matches “${area}”.`
+                : "Hotspot addresses have yet to be published."}{" "}
+              <a href="/support">Confirm your location with support</a> before buying.
+            </p>
+          )}
+        </div>
       </section>
       <section className="en-plans en-container" id="plans" aria-labelledby="plans-heading">
         <div className="en-section-heading">
@@ -126,7 +181,14 @@ export function Home({ offers }: { offers: Plan[] }) {
         </div>
         <div className="en-plan-grid">
           {offers.map((plan) => (
-            <article className="en-price-card" key={plan.id}>
+            <article
+              className={
+                plan.days === 30 && plan.price / plan.days === lowestDailyRate
+                  ? "en-price-card en-best"
+                  : "en-price-card"
+              }
+              key={plan.id}
+            >
               <div className="en-plan-title">
                 <h3>{plan.name}</h3>
                 <span>{plan.days === 1 ? "24 hours" : `${plan.days} days`}</span>
@@ -138,7 +200,7 @@ export function Home({ offers }: { offers: Plan[] }) {
               <ul>
                 <li>
                   <Check size={16} aria-hidden />
-                  Unlimited data
+                  Unlimited data · up to {plan.mbps} Mbps
                 </li>
                 <li>
                   <Check size={16} aria-hidden />
@@ -146,10 +208,12 @@ export function Home({ offers }: { offers: Plan[] }) {
                 </li>
                 <li>
                   <Check size={16} aria-hidden />
-                  One coupon code per purchase
+                  {plan.price / plan.days === lowestDailyRate
+                    ? "Lowest cost per day"
+                    : "Single prepaid payment"}
                 </li>
               </ul>
-              <a className="en-button" href={`/buy?planId=${plan.id}`}>
+              <a className="en-button" href={`/buy/confirm?planId=${plan.id}`}>
                 Choose {plan.name}
                 <ChevronRight size={16} aria-hidden />
               </a>
@@ -161,26 +225,23 @@ export function Home({ offers }: { offers: Plan[] }) {
           for both devices.
         </p>
       </section>
-      <section
-        className="en-availability en-container"
-        id="availability"
-        aria-labelledby="availability-heading"
-      >
-        <span className="en-location-icon">
-          <MapPin size={25} aria-hidden />
-        </span>
+      <section className="en-use en-container" aria-labelledby="use-heading">
         <div>
-          <h2 id="availability-heading">Check availability before purchasing</h2>
+          <p className="en-overline">Why Eshiet?</p>
+          <h2 id="use-heading">Choose by time, not gigabytes</h2>
           <p>
-            Eshiet plans provide access to our Wi-Fi network at supported locations. They are not mobile
-            SIM data bundles. If you're unsure whether your location is covered, contact our support team
-            before buying a plan.
+            Pay once for the period you need. Every plan includes unlimited data while you are at a
+            supported site.
           </p>
         </div>
-        <a className="en-button en-button-secondary" href="/support">
-          Ask about coverage
-          <ChevronRight size={16} aria-hidden />
-        </a>
+        <dl>
+          <dt>For a day of classes</dt>
+          <dd>Connect one phone or laptop for 24 hours.</dd>
+          <dt>For home and everyday use</dt>
+          <dd>Use one weekly or monthly pass across two devices.</dd>
+          <dt>For work at a hotspot</dt>
+          <dd>Keep your laptop and phone connected on the same plan for up to 30 days.</dd>
+        </dl>
       </section>
       <section className="en-start en-container" id="how-it-works" aria-labelledby="start-heading">
         <div className="en-section-heading">
@@ -192,18 +253,15 @@ export function Home({ offers }: { offers: Plan[] }) {
         <ol className="en-start-steps">
           <li>
             <Wallet size={24} aria-hidden />
-            <h3>Fund your wallet</h3>
-            <p>
-              Create an account, enter the amount you want to add and complete secure checkout. Your
-              balance updates after payment is verified.
-            </p>
+            <h3>Choose your plan</h3>
+            <p>Check the hotspot directory, choose your duration and sign in to review the price.</p>
           </li>
           <li>
             <Ticket size={24} aria-hidden />
-            <h3>Purchase a plan</h3>
+            <h3>Pay for access</h3>
             <p>
-              Choose Daily, Weekly or Monthly and pay from your wallet. Your coupon code will appear in
-              your account after purchase.
+              Pay securely through checkout or use your wallet balance. After payment is confirmed, your
+              access code appears in your account.
             </p>
           </li>
           <li>
@@ -244,7 +302,10 @@ export function Home({ offers }: { offers: Plan[] }) {
         <div className="en-container en-footer-grid">
           <div>
             <Brand />
-            <p>Prepaid unlimited Wi-Fi at Eshiet Network locations.</p>
+            <p>
+              Eshiet Network provides prepaid Wi-Fi at local hotspots. Our aim is to make the cost of
+              getting online predictable.
+            </p>
           </div>
           <nav aria-label="Service">
             <h2>Service</h2>

@@ -157,6 +157,7 @@ export function operations(app: App) {
         id: z.uuid().optional(),
         name: z.string().trim().min(2).max(80),
         mode: z.enum(["online", "offline", "timeout", "denied"]),
+        public_address: z.string().trim().max(200).optional(),
         ceiling: z.union([z.literal(""), z.coerce.number().int().positive().max(100000)]),
         active: z.literal("on").optional(),
         reason,
@@ -167,8 +168,8 @@ export function operations(app: App) {
         await tx`select s.*,g.mode from sites s join gateways g on g.site_id=s.id where g.id=${d.id ?? null} for update`;
       if (d.id) check(before, "Unknown site.", 404);
       const [site] = before
-        ? await tx`update sites set name=${d.name},active=${!!d.active},ceiling_mbps=${d.ceiling || null},version=version+1 where id=${before.id} returning id`
-        : await tx`insert into sites(name,ceiling_mbps,active) values(${d.name},${d.ceiling || null},${!!d.active}) returning id`;
+        ? await tx`update sites set name=${d.name},public_address=${d.public_address === undefined ? before.public_address : d.public_address || null},active=${!!d.active},ceiling_mbps=${d.ceiling || null},version=version+1 where id=${before.id} returning id`
+        : await tx`insert into sites(name,public_address,ceiling_mbps,active) values(${d.name},${d.public_address || null},${d.ceiling || null},${!!d.active}) returning id`;
       if (before)
         await tx`update gateways set name=${`${d.name} simulator`},mode=${d.mode} where id=${d.id ?? null}`;
       else

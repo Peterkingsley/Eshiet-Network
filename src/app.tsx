@@ -27,11 +27,21 @@ export function buildApp() {
       return { status: "ok" };
     });
     app.get("/api/v1/plans", plans);
-    app.get("/", async (_, res) =>
-      page(res, <Home offers={await plans()} />, "Unlimited Wi-Fi for work, study and play", [
-        "/assets/landing.css",
-      ]),
-    );
+    app.get("/", async (req, res) => {
+      const query = req.query as { area?: unknown };
+      const area = typeof query.area === "string" ? query.area.trim().slice(0, 120) : "";
+      const [offers, locations] = await Promise.all([
+        plans(),
+        sql<{ name: string; public_address: string }[]>`select name, public_address from sites
+          where active and nullif(trim(public_address), '') is not null order by name`,
+      ]);
+      return page(
+        res,
+        <Home offers={offers} locations={locations} area={area} />,
+        "Eshiet Network | Prepaid unlimited Wi-Fi",
+        ["/assets/landing.css"],
+      );
+    });
   });
   return root;
 }

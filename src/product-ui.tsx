@@ -25,7 +25,7 @@ export function PlanChooser({
     offers.find((p) => p.id === selectedId) ?? offers.find((p) => p.days === 7) ?? offers[0];
   return (
     <Shell title="Buy unlimited data" active="Home" className="purchase-page">
-      <p className="page-intro">Choose a plan that works for you.</p>
+      <p className="page-intro">Choose how long you need Wi-Fi at an Eshiet hotspot.</p>
       <div className="balance-strip">
         <span>Wallet balance</span>
         <strong>{balanceText(balance)}</strong>
@@ -48,7 +48,7 @@ export function PlanChooser({
                   <span>
                     <strong>{plan.name}</strong>
                     <small>
-                      Unlimited data for {duration(plan.days)} · {deviceLimit(plan)} device
+                      {duration(plan.days)} · Up to {plan.mbps} Mbps · {deviceLimit(plan)} device
                       {deviceLimit(plan) === 1 ? "" : "s"}
                     </small>
                   </span>
@@ -92,23 +92,22 @@ export function PurchaseReview({
   const remaining = wallet.balance - plan.price;
   return (
     <Shell title="Confirm purchase" active="Home" className="purchase-page">
-      <p className="page-intro">One more step to staying connected.</p>
+      <p className="page-intro">Review your Wi-Fi pass and choose how to pay.</p>
       <article className="plan-summary">
         <InfinityIcon aria-hidden size={32} />
         <h2>{plan.name} unlimited</h2>
         <strong className="amount">{money(plan.price)}</strong>
         <p>
-          {duration(plan.days)} · One coupon for {deviceLimit(plan)} device
+          Up to {plan.mbps} Mbps · {duration(plan.days)} · One coupon for {deviceLimit(plan)} device
           {deviceLimit(plan) === 1 ? "" : "s"}
         </p>
       </article>
       <Details
         rows={[
-          ["Payment method", "Eshiet wallet"],
           ["Wallet balance", balanceText(wallet.balance)],
           ["Total", money(plan.price)],
           ...(!wallet.frozen && remaining >= 0
-            ? [["Balance after purchase", balanceText(remaining)] as [string, string]]
+            ? [["Balance if paid by wallet", balanceText(remaining)] as [string, string]]
             : []),
         ]}
       />
@@ -130,7 +129,7 @@ export function PurchaseReview({
         </p>
       ) : remaining < 0 ? (
         <div role="status">
-          <p>Add {money(-remaining)} to your wallet to buy this plan.</p>
+          <p>Pay directly below, or add {money(-remaining)} to use your wallet.</p>
           <a className="button" href="/wallet">
             Fund wallet
           </a>
@@ -142,6 +141,16 @@ export function PurchaseReview({
           <input type="hidden" name="version" value={plan.version} />
           <button className="button wide" type="submit">
             Pay with wallet
+          </button>
+        </form>
+      )}
+      {!active && !wallet.frozen && (
+        <form method="post" action="/orders/kora">
+          <Fields csrf={csrf} />
+          <input type="hidden" name="planId" value={plan.id} />
+          <input type="hidden" name="version" value={plan.version} />
+          <button className="button wide" type="submit">
+            Pay {money(plan.price)} via checkout
           </button>
         </form>
       )}
