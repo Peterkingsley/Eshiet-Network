@@ -18,13 +18,14 @@ status surfaces. Use navy text on solid orange controls for contrast. All
 backgrounds are flat colours; no gradients. The previous violet/lime palette
 and the previous landing-page mint/forest palette are retired.
 
-The landing layout follows the supplied SpeedNumx screenshots and
-https://www.speednumx.com/: slim navigation, split wallet/dashboard hero,
-four benefits, a benefits card group, product grid, orange use-case band,
-native FAQ disclosure and navy footer. Eshiet-specific plan cards show current
-catalogue pricing and device allowances. Text describes Eshiet's own wallet,
-coupon and Wi-Fi-location flow. Dashboard illustrations are HTML/CSS previews,
-not screenshots of real account data. No SpeedNumx brand assets are used.
+The landing page now uses an independent Eshiet layout: an oversized editorial
+headline, an original device-and-Wi-Fi connection illustration, early pricing,
+a numbered getting-started sequence, vertical everyday-use tabs, a split FAQ
+and a cream footer with a large wordmark. The earlier dashboard hero, feature
+card grids and orange use-case band have been removed to distinguish Eshiet
+from the reference site. Illustrations use HTML/CSS, not external brand assets.
+Plan cards use current catalogue prices and device allowances. Copy explains
+Eshiet Wi-Fi locations and the wallet, coupon and device connection flow.
 
 Shared screen styles live in main.css, account.css and product-ui.css.
 The public page uses landing.css and Home in src/home.tsx. Account layout and

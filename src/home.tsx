@@ -1,19 +1,4 @@
-import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  Check,
-  ChevronRight,
-  Clock3,
-  Copy,
-  Laptop,
-  Menu,
-  ShieldCheck,
-  Smartphone,
-  Ticket,
-  Wallet,
-  Wifi,
-  Zap,
-} from "lucide-react";
+import { ArrowUpRight, Check, Laptop, Menu, Smartphone, Ticket, Wallet, Wifi } from "lucide-react";
 import { money, deviceLimit, type Plan } from "./core.js";
 
 function Brand() {
@@ -28,81 +13,48 @@ function Brand() {
     </a>
   );
 }
-function DashboardPreview() {
+function ConnectionPreview() {
   return (
-    <div className="en-browser" aria-hidden="true">
-      <div className="en-browser-bar">
+    <div
+      className="en-connection"
+      role="img"
+      aria-label="One Eshiet coupon connects your devices at an Eshiet Wi-Fi location"
+    >
+      <div className="en-signal-rings" aria-hidden="true">
         <i />
         <i />
         <i />
-        <span>network.eshietfoundation.xyz</span>
-        <ShieldCheck size={12} />
       </div>
-      <div className="en-preview-app">
-        <aside className="en-preview-sidebar">
-          <span className="en-mini-brand">
-            <Wifi size={16} /> eshiet<span>network</span>
-          </span>
-          {["Overview", "Buy data", "My coupons", "Transactions", "My devices"].map((label, i) => (
-            <span className={i === 0 ? "selected" : ""} key={label}>
-              {label}
-            </span>
-          ))}
-          <small>
-            Your everyday
-            <br />
-            connection.
-          </small>
-        </aside>
-        <div className="en-preview-main">
-          <p>
-            Welcome back, Kingsley <span>YOUR ACCOUNT</span>
-          </p>
-          <div className="en-preview-balance">
-            <Wallet size={20} />
-            <small>WALLET BALANCE</small>
-            <strong>
-              ₦12,500<span>.00</span>
-            </strong>
-            <div>
-              <b>+ Fund wallet</b>
-              <span>
-                View history <ArrowUpRight size={10} />
-              </span>
-            </div>
-          </div>
-          <div className="en-preview-heading">
-            Your connection{" "}
-            <span>
-              View all <ChevronRight size={10} />
-            </span>
-          </div>
-          <div className="en-preview-order">
-            <span className="en-preview-icon">
-              <Ticket size={16} />
-            </span>
-            <span>
-              <b>Weekly unlimited</b>
-              <small>One coupon · 2 device slots</small>
-            </span>
-            <em>Coupon ready</em>
-          </div>
-          <div className="en-preview-heading">Recent activity</div>
-          {[
-            ["Wallet funded", "+₦5,000"],
-            ["Daily unlimited", "−₦700"],
-            ["Monthly unlimited", "−₦10,000"],
-          ].map(([name, amount], i) => (
-            <div className="en-preview-row" key={name}>
-              <span>{i === 0 ? <ArrowDownLeft size={13} /> : <Wifi size={13} />}</span>
-              <b>{name}</b>
-              <small>{amount}</small>
-              <i>
-                <Check size={9} /> Completed
-              </i>
-            </div>
-          ))}
+      <div className="en-device en-device-laptop" aria-hidden="true">
+        <Laptop size={30} />
+        <span>YOUR WORK. YOUR WORLD.</span>
+        <b>Room for the big ideas.</b>
+        <div className="en-device-lines">
+          <i />
+          <i />
+          <i />
         </div>
+      </div>
+      <div className="en-network-core" aria-hidden="true">
+        <Wifi size={54} />
+        <b>eshiet</b>
+        <span>STAY IN YOUR FLOW</span>
+      </div>
+      <div className="en-device en-device-phone" aria-hidden="true">
+        <Smartphone size={26} />
+        <span>YOUR EVERYDAY</span>
+        <b>
+          A little more
+          <br />
+          of what you love.
+        </b>
+        <div className="en-phone-symbol">∞</div>
+      </div>
+      <div className="en-connection-caption">
+        <span>
+          <i /> UNLIMITED WI-FI
+        </span>
+        <span>One code. Your connection.</span>
       </div>
     </div>
   );
@@ -114,7 +66,6 @@ const useCases = [
     title: "Your study session shouldn't end when your data does.",
     description:
       "From online classes to your next submission, choose the time you need and connect at an Eshiet Wi-Fi location.",
-    steps: ["Fund your wallet", "Pick a daily plan", "Get your device connected"],
   },
   {
     key: "work",
@@ -122,7 +73,6 @@ const useCases = [
     title: "Make room for your work. Leave the data counting behind.",
     description:
       "Choose a weekly or monthly plan and use the same coupon on your laptop and phone. Two devices, one simple plan.",
-    steps: ["Choose your plan", "Receive one coupon", "Claim on two devices"],
   },
   {
     key: "everyday",
@@ -130,7 +80,6 @@ const useCases = [
     title: "Catch up, keep in touch, and make time for what you enjoy.",
     description:
       "A quick day online or a full month connected: pay for the duration that fits your routine, straight from your wallet.",
-    steps: ["Choose your duration", "Pay from your wallet", "Keep track in your account"],
   },
 ];
 const faqs = [
@@ -188,205 +137,37 @@ export function Home({ offers }: { offers: Plan[] }) {
           </nav>
         </details>
       </header>
-      <section className="en-hero en-container" id="how-it-works">
+      <section className="en-hero en-container" aria-labelledby="hero-title">
+        <div className="en-hero-top">
+          <span className="en-kicker">ESHIET NETWORK / UNLIMITED WI-FI</span>
+          <span className="en-hero-index">01 — YOUR EVERYDAY, CONNECTED</span>
+        </div>
         <div className="en-hero-copy">
-          <span className="en-kicker">
-            <span /> YOUR EVERYDAY CONNECTION
-          </span>
-          <h1>
-            Fund once.
+          <h1 id="hero-title">
+            More life.
             <br />
-            Connect anytime.
+            <span>Less limits.</span>
           </h1>
-          <p>
-            Top up your wallet in Naira, choose an unlimited data plan, and get one simple code to
-            connect your devices.
-          </p>
-          <div className="en-hero-actions">
-            <a href="/register" className="en-button">
-              Create your account <ArrowUpRight size={17} />
+          <div className="en-hero-aside">
+            <p>
+              For the class you can't miss. The work you want to finish. The people you want to reach.
+              Unlimited Wi-Fi, on your time.
+            </p>
+            <a href="#plans" className="en-button">
+              Find your plan <ArrowUpRight size={18} />
             </a>
-            <a href="#plans" className="en-text-link">
-              Explore plans <ChevronRight size={15} />
-            </a>
+            <small>From ₦700 a day · At Eshiet Wi-Fi locations</small>
           </div>
-          <small>
-            <ShieldCheck size={14} /> Secure payments. Clear prices. Your choice of plan.
-          </small>
         </div>
-        <div className="en-hero-product">
-          <DashboardPreview />
-          <span className="en-preview-caption">A preview of your Eshiet account</span>
-        </div>
-      </section>
-      <section className="en-benefits en-container" aria-label="Why choose Eshiet">
-        {[
-          ["Unlimited data", "Focus on what you're doing, not how many megabytes are left."],
-          ["One simple code", "One coupon per purchase. One or two devices, depending on your plan."],
-          ["Pay in Naira", "Fund your wallet through secure checkout and buy when you're ready."],
-          ["Your kind of plan", "A day, a week or a month. Pick the duration that fits your life."],
-        ].map(([title, description]) => (
-          <article key={title}>
-            <h2>{title}</h2>
-            <p>{description}</p>
-          </article>
-        ))}
-      </section>
-      <section className="en-why en-container" aria-labelledby="why-title">
-        <div className="en-section-copy">
-          <span className="en-kicker">WHY ESHIET NETWORK</span>
-          <h2 id="why-title">
-            Good Wi-Fi.
-            <br />
-            Less to think about.
-          </h2>
-          <p>
-            Getting connected should feel simple. Keep your funds, plans, coupon and connected devices
-            together in one account. You choose the plan. We'll keep the details in one place.
-          </p>
-          <a href="/help" className="en-text-link">
-            Get to know Eshiet <ArrowUpRight size={16} />
-          </a>
-        </div>
-        <div className="en-why-grid">
-          <article>
-            <div className="en-proof-pill">
-              <Wifi size={14} />
-              <b>Daily unlimited</b>
-              <span>₦700</span>
-            </div>
-            <h3>Know the price upfront</h3>
-            <p>Choose a plan with a clear price and duration. No guessing what you're paying for.</p>
-          </article>
-          <article>
-            <span className="en-icon-box">
-              <Zap size={19} />
-            </span>
-            <h3>Your coupon, ready to use</h3>
-            <p>Your code appears in your account when your purchase is confirmed.</p>
-          </article>
-          <article className="en-dark-proof">
-            <div>
-              <h3>One code. Your devices.</h3>
-              <p>Daily connects one device. Weekly and Monthly connect two with the same code.</p>
-            </div>
-            <span>
-              <Ticket size={18} />
-              <b>One coupon</b>
-              <small>Up to 2 devices</small>
-            </span>
-          </article>
-        </div>
-      </section>
-      <section className="en-products en-container" id="products">
-        <div className="en-section-heading">
-          <span className="en-kicker">MADE FOR YOUR EVERYDAY</span>
-          <h2>
-            Everything you need.
-            <br />
-            One place to stay connected.
-          </h2>
-        </div>
-        <div className="en-product-grid">
-          <a className="en-product-card" href="#plans">
-            <div className="en-feature-visual en-duration-visual">
-              <span>
-                <Clock3 size={20} />
-                <b>24h</b>
-                <small>Daily</small>
-              </span>
-              <span>
-                <Clock3 size={20} />
-                <b>7 days</b>
-                <small>Weekly</small>
-              </span>
-              <span>
-                <Clock3 size={20} />
-                <b>30 days</b>
-                <small>Monthly</small>
-              </span>
-            </div>
-            <div>
-              <span className="en-kicker">UNLIMITED DATA</span>
-              <h3>A plan for your pace</h3>
-              <p>Choose a day, a week or a month of unlimited data. Your time, your choice.</p>
-            </div>
-            <ArrowUpRight className="en-card-arrow" size={19} />
-          </a>
-          <a className="en-product-card" href="/coupons">
-            <div className="en-feature-visual">
-              <div className="en-coupon-preview">
-                <span>
-                  <Ticket size={15} /> YOUR DEVICE COUPON <b>Ready</b>
-                </span>
-                <strong>
-                  ESH••••••1234 <Copy size={16} />
-                </strong>
-                <small>One code · Your plan's device allowance</small>
-              </div>
-            </div>
-            <div>
-              <span className="en-kicker">SIMPLE COUPONS</span>
-              <h3>Your connection starts with a code</h3>
-              <p>Find your coupon in your account and claim it on the device you want to connect.</p>
-            </div>
-            <ArrowUpRight className="en-card-arrow" size={19} />
-          </a>
-          <a className="en-product-card" href="/wallet">
-            <div className="en-feature-visual">
-              <div className="en-topup-preview">
-                <span>
-                  <Check size={17} />
-                </span>
-                <div>
-                  <b>Wallet funded</b>
-                  <small>Ready for your next plan</small>
-                </div>
-                <strong>+₦2,500</strong>
-              </div>
-            </div>
-            <div>
-              <span className="en-kicker">YOUR WALLET</span>
-              <h3>Top up now. Choose a plan later.</h3>
-              <p>
-                Pay in Naira through secure checkout. Your verified deposit goes straight to your wallet.
-              </p>
-            </div>
-            <ArrowUpRight className="en-card-arrow" size={19} />
-          </a>
-          <a className="en-product-card" href="/devices">
-            <div className="en-feature-visual">
-              <div className="en-devices-preview">
-                <div>
-                  <Laptop size={18} />
-                  <b>Your laptop</b>
-                  <span>Device 1</span>
-                </div>
-                <div>
-                  <Smartphone size={18} />
-                  <b>Your phone</b>
-                  <span>Device 2</span>
-                </div>
-              </div>
-            </div>
-            <div>
-              <span className="en-kicker">YOUR DEVICES</span>
-              <h3>A little room for both</h3>
-              <p>
-                Weekly and Monthly include two device slots. Keep track of your devices and plan expiry.
-              </p>
-            </div>
-            <ArrowUpRight className="en-card-arrow" size={19} />
-          </a>
-        </div>
+        <ConnectionPreview />
       </section>
       <section className="en-plans en-container" id="plans">
         <div className="en-section-heading">
-          <span className="en-kicker">CLEAR PRICES. UNLIMITED DATA.</span>
+          <span className="en-kicker">01 / PICK YOUR PACE</span>
           <h2>
-            Choose how long
+            A day. A week. A month.
             <br />
-            you stay connected.
+            Make it your time.
           </h2>
         </div>
         <div className="en-plan-grid">
@@ -427,10 +208,62 @@ export function Home({ offers }: { offers: Plan[] }) {
           Available at Eshiet Wi-Fi locations. Plan validity starts when your purchase is confirmed.
         </p>
       </section>
+      <section className="en-start en-container" id="how-it-works" aria-labelledby="start-title">
+        <div className="en-start-intro">
+          <span className="en-kicker">02 / FROM ACCOUNT TO ONLINE</span>
+          <h2 id="start-title">
+            Less setup.
+            <br />
+            More getting on with it.
+          </h2>
+          <p>
+            Your wallet handles payment. Your coupon connects your device. Everything stays in your
+            Eshiet account.
+          </p>
+          <a href="/register" className="en-text-link">
+            Create your account <ArrowUpRight size={17} />
+          </a>
+        </div>
+        <ol className="en-start-steps">
+          {[
+            [
+              Wallet,
+              "Add money to your wallet",
+              "Choose an amount and complete secure checkout in Naira. Your verified deposit is ready for you to spend.",
+            ],
+            [
+              Ticket,
+              "Choose your time. Get your code.",
+              "Buy a Daily, Weekly or Monthly plan from your balance. Each purchase gives you one coupon code.",
+            ],
+            [
+              Wifi,
+              "Claim on the device you want online",
+              "At an Eshiet Wi-Fi location, open the claim screen on your device and enter your code. Weekly and Monthly let you claim on a second device too.",
+            ],
+          ].map(([Icon, title, description], i) => {
+            const StepIcon = Icon as typeof Wallet;
+            return (
+              <li key={String(title)}>
+                <span className="en-step-number">0{i + 1}</span>
+                <div>
+                  <StepIcon size={22} aria-hidden />
+                  <h3>{String(title)}</h3>
+                  <p>{String(description)}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
       <section className="en-uses" id="uses">
         <div className="en-container">
-          <span className="en-kicker">YOUR CONNECTION, YOUR WAY</span>
-          <h2>Made for the way you live.</h2>
+          <span className="en-kicker">03 / MAKE SPACE FOR YOUR EVERYDAY</span>
+          <h2>
+            What will you make
+            <br />
+            time for?
+          </h2>
           <div className="en-use-tabs" role="tablist" aria-label="Ways to use Eshiet">
             {useCases.map((item, i) => (
               <button
@@ -463,33 +296,43 @@ export function Home({ offers }: { offers: Plan[] }) {
                   Find your connection <ArrowUpRight size={16} />
                 </a>
               </div>
-              <ol className="en-use-steps">
-                {item.steps.map((step, j) => (
-                  <li key={step}>
-                    <span>{j + 1}</span>
-                    <div>
-                      <b>{step}</b>
-                      <small>
-                        {
-                          [
-                            "Start with your Eshiet account",
-                            "Choose what works for you",
-                            "Everything stays in your dashboard",
-                          ][j]
-                        }
-                      </small>
-                    </div>
-                    <Check size={17} />
-                  </li>
-                ))}
-              </ol>
+              <div className="en-life-note">
+                <span className="en-life-mark" aria-hidden="true">
+                  {i === 0 ? "Aa" : i === 1 ? "↗" : "∞"}
+                </span>
+                <span className="en-kicker">
+                  {i === 0
+                    ? "LEARN SOMETHING NEW"
+                    : i === 1
+                      ? "MOVE YOUR IDEAS FORWARD"
+                      : "KEEP YOUR PEOPLE CLOSE"}
+                </span>
+                <p>
+                  {i === 0
+                    ? "One more lesson. One step closer."
+                    : i === 1
+                      ? "From the first draft to the final send."
+                      : "The everyday moments that matter."}
+                </p>
+                <span className="en-life-foot">YOUR TIME. YOUR CONNECTION.</span>
+              </div>
             </div>
           ))}
         </div>
       </section>
       <section className="en-faq en-container" id="faq">
-        <h2>Frequently asked questions</h2>
-        <div>
+        <div className="en-faq-intro">
+          <span className="en-kicker">A FEW THINGS TO KNOW</span>
+          <h2>
+            Before you
+            <br />
+            get connected.
+          </h2>
+          <p>
+            Need a hand? Our <a href="/help">help centre</a> is here for you.
+          </p>
+        </div>
+        <div className="en-faq-list">
           {faqs.map(([question, answer], i) => (
             <details key={question} open={i === 0}>
               <summary>
@@ -500,17 +343,14 @@ export function Home({ offers }: { offers: Plan[] }) {
             </details>
           ))}
         </div>
-        <p>
-          Still have a question? Visit our <a href="/help">help centre</a>.
-        </p>
       </section>
       <footer className="en-footer">
         <div className="en-container">
           <div className="en-footer-cta">
             <h2>
-              Your next connection
+              Your time is yours.
               <br />
-              starts here.
+              Get connected.
             </h2>
             <a href="/register" className="en-button">
               Create your account <ArrowUpRight size={16} />
@@ -544,6 +384,9 @@ export function Home({ offers }: { offers: Plan[] }) {
               <a href="/login">Log in</a>
               <a href="/devices">My devices</a>
             </nav>
+          </div>
+          <div className="en-footer-wordmark" aria-hidden="true">
+            eshiet network<span>↗</span>
           </div>
           <div className="en-footer-bottom">
             <span>© {new Date().getFullYear()} Eshiet Network</span>
