@@ -118,26 +118,31 @@ export function Home({
         id="availability"
         aria-labelledby="availability-heading"
       >
-        <MapPin size={28} aria-hidden />
-        <div>
-          <h2 id="availability-heading">Find an Eshiet Spot</h2>
-          <p>
-            Search by community, street or site name. You need to be within Wi-Fi range of the hotspot to
-            connect.
-          </p>
+        <div className="en-availability-intro">
+          <span className="en-location-icon">
+            <MapPin size={23} aria-hidden />
+          </span>
+          <div>
+            <h2 id="availability-heading">Find an Eshiet Spot</h2>
+            <p>Search for a nearby Wi-Fi location before choosing a plan.</p>
+          </div>
+        </div>
+        <div className="en-availability-search">
           <form action="/#availability" method="get" className="en-location-search">
-            <label htmlFor="area">Location</label>
-            <input
-              id="area"
-              name="area"
-              type="search"
-              maxLength={120}
-              defaultValue={area}
-              placeholder="Street or community"
-            />
-            <button className="en-button" type="submit">
-              Check coverage
-            </button>
+            <label htmlFor="area">Your location</label>
+            <div className="en-location-controls">
+              <input
+                id="area"
+                name="area"
+                type="search"
+                maxLength={120}
+                defaultValue={area}
+                placeholder="Enter a street or community"
+              />
+              <button className="en-button" type="submit">
+                Find spots
+              </button>
+            </div>
           </form>
           {matches.length ? (
             <ul>

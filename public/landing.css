@@ -313,40 +313,46 @@
   max-width: 760px;
 }
 .en-availability {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
-  gap: 24px;
-  padding: 28px;
+  gap: 48px;
+  padding: 32px 36px;
   background: var(--en-cream);
   border: 1px solid #eadbc9;
   border-radius: 8px;
   scroll-margin-top: 24px;
 }
 .en-location-icon {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  color: var(--en-ink);
+  color: var(--en-orange);
+  background: #fff;
+  border: 1px solid #eadbc9;
+  border-radius: 8px;
 }
-.en-availability > div {
-  flex: 1;
+.en-availability-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
 }
 .en-availability h2 {
-  font-size: 18px;
+  font-size: 22px;
   letter-spacing: -0.02em;
-  margin-bottom: 7px;
+  margin: 0 0 6px;
 }
 .en-availability p {
-  font-size: 13px;
-  max-width: 630px;
+  font-size: 14px;
+  max-width: 350px;
 }
 .en-availability .en-button {
   flex-shrink: 0;
-  font-size: 12px;
-  min-height: 42px;
-  padding: 10px 15px;
+  font-size: 13px;
+  min-height: 48px;
+  padding: 12px 18px;
 }
 .en-start {
   padding: 64px 0 58px;
@@ -497,7 +503,7 @@
     gap: 16px;
   }
   .en-location-icon {
-    display: none;
+    display: grid;
   }
   .en-price-card {
     padding: 22px;
@@ -802,25 +808,35 @@
   object-position: center 42%;
 }
 .en-location-search {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-  align-items: center;
+  margin: 0;
 }
 .en-location-search label {
-  font-weight: 600;
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.en-location-controls {
+  display: flex;
+  gap: 8px;
 }
 .en-location-search input {
   flex: 1;
   min-width: 0;
-  max-width: 400px;
-  padding: 12px;
+  padding: 12px 14px;
   font: inherit;
   background: white;
   color: var(--en-ink);
-  border: 1px solid #727883;
+  border: 1px solid #b6bdc8;
   border-radius: 5px;
+}
+.en-location-search input:focus-visible {
+  outline: 2px solid var(--en-orange);
+  outline-offset: 2px;
+}
+.en-availability-search > p,
+.en-availability-search > ul {
+  margin-top: 12px;
 }
 .en-availability a {
   color: var(--en-ink);
@@ -856,10 +872,26 @@
     grid-template-columns: 1fr;
     gap: 24px;
   }
-  .en-location-search label {
-    width: 100%;
+  .en-availability {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 24px;
+  }
+  .en-location-controls {
+    flex-direction: column;
   }
   .en-location-search input {
-    flex-basis: 100%;
+    width: 100%;
+    min-height: 48px;
+  }
+  .en-availability .en-button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+@media (min-width: 681px) and (max-width: 900px) {
+  .en-availability {
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 }
