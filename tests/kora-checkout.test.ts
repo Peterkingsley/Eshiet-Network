@@ -47,8 +47,10 @@ test("rejected initialization fails the funding intent and retry cannot initiali
   assert.equal(payment.review, null);
   assert.equal((await walletFor(a.u.id)).balance, 0);
   const page = await app.inject({ url, headers: { cookie: a.cookie } });
-  assert.match(page.body, /Your payment did not complete/);
-  assert.match(page.body, /Try again/);
+  assert.match(page.body, /Unable to open checkout/);
+  assert.match(page.body, /Contact support/);
+  assert.match(page.body, /not a declined card or bank transfer/);
+  assert.doesNotMatch(page.body, /Check your payment details and try again/);
 });
 
 test("uncertain initialization stays pending; signed legacy webhook and lookup credit once", async (t) => {
