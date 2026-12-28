@@ -34,6 +34,9 @@ test("Kora test adapter uses hosted checkout and merchant-scoped charge verifica
       const payload = JSON.parse(String(options.body));
       assert.equal(payload.amount, 700);
       assert.equal(payload.metadata.merchant, "fixture");
+      assert.deepEqual(payload.channels, ["card", "bank_transfer", "pay_with_bank"]);
+      assert.equal(payload.narration, "Eshiet Network payment");
+      assert.equal(payload.merchant_bears_cost, true);
       return Response.json({
         status: true,
         data: { reference, checkout_url: "https://checkout.korapay.com/test/pay" },
@@ -50,4 +53,56 @@ test("Kora test adapter uses hosted checkout and merchant-scoped charge verifica
   await assert.rejects(lookup(reference), /Charge mismatch/);
   charge.currency = "USD";
   await assert.rejects(lookup(reference));
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      status: true,
+      data: {
+        payment_reference: reference,
+        status: "success",
+        currency: "NGN",
+        amount: 700,
+        amount_accepted: 100,
+        metadata: { merchant: "fixture" },
+      },
+    }),
+  );
+  await assert.rejects(lookup(reference), /Charge mismatch/);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      status: true,
+      data: {
+        payment_reference: reference,
+        status: "success",
+        currency: "NGN",
+        amount_paid: "700.00",
+        metadata: { merchant: "fixture" },
+      },
+    }),
+  );
+  assert.equal((await lookup(reference)).status, "succeeded");
+});
+
+test("Kora webhook accepts legacy references and alternate paid amounts but rejects ambiguity", () => {
+  const reference = randomUUID();
+  const data: Record<string, unknown> = {
+    payment_reference: reference,
+    currency: "NGN",
+    status: "success",
+    amount_paid: "100.00",
+  };
+  const signed = () => webhook({ data }, sign(JSON.stringify(data), key));
+  assert.deepEqual(
+    { reference: signed().reference, amount: signed().amount },
+    { reference, amount: 10000 },
+  );
+  data.reference = "different-reference";
+  assert.throws(signed, /Conflicting payment references/);
+  data.reference = reference;
+  data.amount_accepted = "99.00";
+  assert.equal(signed().amount, 9900);
+  data.amount_accepted = "invalid";
+  assert.throws(signed, /valid naira amount/);
+  data.amount_accepted = 100;
+  data.merchant_id = "another-merchant";
+  assert.throws(signed, /Merchant mismatch/);
 });

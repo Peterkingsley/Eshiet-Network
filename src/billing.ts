@@ -1,7 +1,7 @@
 import { issue } from "./coupons.js";
 import { randomUUID } from "node:crypto";
 import { check, config, sql, type Tx, type Plan, type AuthUser } from "./core.js";
-import { initialize, lookup, provider } from "./provider.js";
+import { initialize, lookup, provider, KoraRequestError } from "./provider.js";
 
 export async function lockWallet(tx: Tx, user: string) {
   const [wallet] =
@@ -99,8 +99,28 @@ export async function checkout(u: AuthUser, input: Intent) {
     return { reference, total };
   });
   if (provider === "kora" && result.total) {
-    const url = await initialize(reference, result.total, u.normalized_email, u.full_name);
-    await sql`update payments set checkout_url=${url} where provider_reference=${reference}`;
+    try {
+      const url = await initialize(reference, result.total, u.normalized_email, u.full_name, {
+        purpose: input.kind === "topup" ? "wallet-funding" : "data-plan",
+        userId: u.id,
+        ...(input.kind === "topup" ? {} : { planId: input.planId }),
+      });
+      await sql`update payments set checkout_url=${url} where provider_reference=${reference}`;
+    } catch (error) {
+      // A timeout/5xx may have created a charge. Preserve uncertain attempts
+      // for verification without reinitializing or delivering any value.
+      const rejected = error instanceof KoraRequestError && error.rejected;
+      await sql.begin(async (tx) => {
+        const [changed] = await tx`update payments set status=${rejected ? "failed" : "pending"},
+          review=${rejected ? null : "Checkout initialization confirmation pending"},checked_at=clock_timestamp()
+          where provider_reference=${reference} and status='pending' and checkout_url is null
+          returning wallet_topup_id,order_id`;
+        if (rejected && changed?.wallet_topup_id)
+          await tx`update wallet_topups set status='failed' where id=${changed.wallet_topup_id} and status='pending'`;
+        if (rejected && changed?.order_id)
+          await tx`update orders set status='failed' where id=${changed.order_id} and status='pending'`;
+      });
+    }
   }
   return result.reference ? `/payments/${result.reference}` : "/dashboard#coupons";
 }

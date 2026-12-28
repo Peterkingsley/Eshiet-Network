@@ -155,17 +155,20 @@ export function registerPaymentRoutes(app: App) {
     const p = await paymentFor(ref, u.id);
     const success = p.status === "succeeded" && !p.review;
     const failed = ["failed", "reversed"].includes(p.status);
+    const pendingCheckout = p.provider === "kora" && p.status === "pending" && !p.checkout_url;
     const title = success
       ? p.credit
         ? "Deposit successful"
         : "Payment successful"
-      : p.review
-        ? "Payment under review"
-        : failed
-          ? "Payment unsuccessful"
-          : p.credit
-            ? "Complete your deposit"
-            : "Complete payment";
+      : pendingCheckout
+        ? "Payment confirmation pending"
+        : p.review
+          ? "Payment under review"
+          : failed
+            ? "Payment unsuccessful"
+            : p.credit
+              ? "Complete your deposit"
+              : "Complete payment";
     const [entry] =
       await sql`select l.id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${u.id} and l.source_id=coalesce(${p.wallet_topup_id}::uuid,${p.order_id}::uuid) order by l.created_at desc limit 1`;
     return page(
@@ -192,16 +195,32 @@ export function registerPaymentRoutes(app: App) {
               </a>
             )}
           </section>
-        ) : failed || p.review ? (
+        ) : failed || p.review || pendingCheckout ? (
           <>
             <Empty
-              title={p.review ? "We're reviewing this payment" : "Your payment did not complete"}
-              href={p.review ? "/support" : "/wallet"}
-              action={p.review ? "Contact support" : "Try again"}
+              title={
+                pendingCheckout
+                  ? "We're checking your checkout"
+                  : p.review
+                    ? "We're reviewing this payment"
+                    : "Your payment did not complete"
+              }
+              href={
+                pendingCheckout
+                  ? "/dashboard"
+                  : p.review
+                    ? "/support"
+                    : p.wallet_topup_id
+                      ? "/wallet"
+                      : "/buy"
+              }
+              action={pendingCheckout ? "Back to wallet" : p.review ? "Contact support" : "Try again"}
             >
-              {p.review
-                ? "Please contact support before making another payment."
-                : "Check your payment details and try again. Your wallet is credited only after a verified payment."}
+              {pendingCheckout
+                ? "We couldn't confirm whether checkout was created. Check this payment's status before starting another deposit."
+                : p.review
+                  ? "Please contact support before making another payment."
+                  : "Check your payment details and try again. Your wallet is credited only after a verified payment."}
             </Empty>
             <Details
               rows={[
@@ -210,6 +229,12 @@ export function registerPaymentRoutes(app: App) {
                 ["Status", p.status],
               ]}
             />
+            {pendingCheckout && (
+              <form method="post" action={`/payments/${ref}/check`}>
+                <Fields csrf={req.cookies.eshiet_csrf} />
+                <button className="button wide">Check payment status</button>
+              </form>
+            )}
           </>
         ) : (
           <>
