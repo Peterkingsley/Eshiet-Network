@@ -18,14 +18,19 @@ status surfaces. Use navy text on solid orange controls for contrast. All
 backgrounds are flat colours; no gradients. The previous violet/lime palette
 and the previous landing-page mint/forest palette are retired.
 
-The landing page now uses an independent Eshiet layout: an oversized editorial
-headline, an original device-and-Wi-Fi connection illustration, early pricing,
-a numbered getting-started sequence, vertical everyday-use tabs, a split FAQ
-and a cream footer with a large wordmark. The earlier dashboard hero, feature
-card grids and orange use-case band have been removed to distinguish Eshiet
-from the reference site. Illustrations use HTML/CSS, not external brand assets.
-Plan cards use current catalogue prices and device allowances. Copy explains
-Eshiet Wi-Fi locations and the wallet, coupon and device connection flow.
+The landing page uses a straightforward internet-provider layout, as requested
+by the owner: concise service information, daily/weekly/monthly pricing,
+availability guidance, practical connection instructions, FAQs and a compact
+white footer. Headings explain the service rather than using slogans. There
+are no floating device illustrations, decorative diagrams, oversized brand
+wordmarks, use-case tabs or numbered editorial sections. Orange identifies
+primary actions and the plan-card border; navy is used for primary text.
+Cream is limited to service and availability information. The canvas is white.
+
+Plan prices and device allowances come from the catalogue. Copy states that
+access is through Eshiet Wi-Fi locations, with one coupon per purchase and one
+or two devices according to the chosen plan. Coverage, speed guarantees and
+customer counts must not be invented. The FAQ explains when validity starts.
 
 Shared screen styles live in main.css, account.css and product-ui.css.
 The public page uses landing.css and Home in src/home.tsx. Account layout and

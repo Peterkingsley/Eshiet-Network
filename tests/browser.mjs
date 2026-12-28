@@ -90,18 +90,18 @@ try {
     Math.ceil(durations.sort((a, b) => a - b)[60]),
   );
   await audit("/");
-  for (const name of ["Students", "Work & business", "Everyday life"]) {
-    const tab = p.getByRole("tab", { name, exact: true });
-    await tab.click();
-    assert.equal(await tab.getAttribute("aria-selected"), "true");
-    assert.equal(await p.getByRole("tabpanel").count(), 1);
+  const planChoices = p.locator(".en-price-card .en-button");
+  assert.equal(await planChoices.count(), 3);
+  for (const link of await planChoices.all()) {
+    assert.match(await link.getAttribute("href"), /^\/buy\?planId=.+/);
   }
-  await p.getByRole("tab", { name: "Students", exact: true }).press("ArrowRight");
-  assert.equal(
-    await p.getByRole("tab", { name: "Work & business", exact: true }).getAttribute("aria-selected"),
-    "true",
-  );
-  await p.getByRole("tab", { name: "Students", exact: true }).click();
+  const coverageLink = p.getByRole("link", { name: "Check availability", exact: true });
+  await coverageLink.click();
+  assert.equal(await p.locator("#availability").isVisible(), true);
+  const couponQuestion = p.locator("#faq summary").filter({ hasText: "How many devices" });
+  await couponQuestion.click();
+  assert.equal(await p.getByText("Daily allows one device.", { exact: false }).isVisible(), true);
+  await couponQuestion.click();
   await p.locator(".en-mobile-menu > summary").click();
   assert.equal(await p.getByRole("navigation", { name: "Mobile", exact: true }).isVisible(), true);
   await p.locator(".en-mobile-menu > summary").press("Escape");

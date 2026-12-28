@@ -33,7 +33,7 @@ All plans have unlimited data. Throughput depends on capacity. One subscription 
 | How does a dispute affect access? | Suspend disputed access for review. Record reversals separately. Freeze disputed wallet funds when a reversal would overdraw. | Preserve financial history and flag exceptions. |
 | How should the simulator share bandwidth? | Allocate spare capacity to busy devices and divide equally when both saturate the link. | Illustrative until measured on hardware. |
 | How should staff grant free time? | Preview eligible active subscriptions and extend expiry, including unused coupons. Require explicit cohort and duration. | New entitlements for expired accounts or future signups await separate rules. |
-| How should branding work? | Owner approved Orange #FF6B00, Midnight Blue #101828, Cream #FFF4E8 and White #FFFFFF on 28 December 2026. Use flat colours across all screens. | Public page uses an independent Eshiet layout, original device connection illustrations and a white canvas. The reference-led dashboard hero and feature grids have been replaced. See brand-ui.md. |
+| How should branding work? | Owner approved Orange #FF6B00, Midnight Blue #101828, Cream #FFF4E8 and White #FFFFFF on 28 December 2026. Use flat colours across all screens. | Public page uses a straightforward internet-provider layout on white: service details, catalogue prices, coverage guidance and connection instructions. No slogans, decorative illustrations or gradients. See brand-ui.md. |
 
 ## Decisions to obtain
 
