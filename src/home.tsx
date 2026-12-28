@@ -147,14 +147,9 @@ export function Home({
                 </li>
               ))}
             </ul>
-          ) : (
-            <p>
-              {area
-                ? `No published hotspot matches “${area}”.`
-                : "Hotspot addresses have yet to be published."}{" "}
-              <a href="/support">Confirm your location with support</a> before buying.
-            </p>
-          )}
+          ) : area ? (
+            <p>No published hotspot matches “{area}”.</p>
+          ) : null}
         </div>
       </section>
       <section className="en-plans en-container" id="plans" aria-labelledby="plans-heading">
