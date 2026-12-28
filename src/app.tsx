@@ -10,6 +10,7 @@ import { registerAuthRoutes } from "./auth.js";
 import { registerPaymentRoutes } from "./payments.js";
 import { comingSoonRoutes } from "./coming-soon.js";
 import { accountRoutes } from "./account.js";
+import { omadaRoutes } from "./omada.js";
 export function buildApp() {
   const root = server();
   root.register(async (app) => {
@@ -18,6 +19,7 @@ export function buildApp() {
     planRoutes(app);
     dashboardRoutes(app);
     portalRoutes(app);
+    omadaRoutes(app);
     adminRoutes(app);
     supportRoutes(app);
     comingSoonRoutes(app);

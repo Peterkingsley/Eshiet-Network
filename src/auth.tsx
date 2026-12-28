@@ -238,9 +238,10 @@ export function registerAuthRoutes(app: import("./http.js").App) {
     setAuth(res, auth);
     const selected = z.uuid().safeParse(req.cookies.eshiet_selected_plan);
     res.clearCookie("eshiet_selected_plan", { path: "/" });
-    if (selected.success && (req.query as { next?: string }).next !== "portal")
+    if (selected.success && !["portal", "omada"].includes(String((req.query as { next?: string }).next)))
       return res.redirect(`/buy/confirm?planId=${selected.data}`);
-    return res.redirect((req.query as { next?: string }).next === "portal" ? "/portal" : "/dashboard");
+    const next = (req.query as { next?: string }).next;
+    return res.redirect(next === "omada" ? "/omada/connect" : next === "portal" ? "/portal" : "/dashboard");
   });
   app.post("/logout", async (req: FastifyRequest, res: FastifyReply) => {
     await csrf(req);

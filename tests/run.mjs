@@ -24,6 +24,8 @@ const run = (...args) =>
       DATABASE_URL: db.href,
       ORIGIN: "http://localhost:3000",
       PAYMENT_PROVIDER: "mock",
+      OMADA_OPERATOR_NAME: "test-operator",
+      OMADA_OPERATOR_PASSWORD: "test-password-only",
       RESEND_API_KEY: "",
       EMAIL_FROM: "",
       TOPUP_MIN: "",

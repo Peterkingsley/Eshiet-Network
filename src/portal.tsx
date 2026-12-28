@@ -46,9 +46,10 @@ export function portalRoutes(app: App) {
     else check(++entry.count <= max, "Too many attempts. Wait a minute.", 429);
   }
   app.get("/portal", async (req, res) => {
+    if (req.cookies.omada_portal) return res.redirect("/omada/connect", 303);
     const u = await current(req);
     const sites =
-      await sql`select g.id,g.name,g.mode from gateways g join sites s on s.id=g.site_id where s.active order by name`;
+      await sql`select g.id,g.name,g.mode from gateways g join sites s on s.id=g.site_id where s.active and g.omada_ap_mac is null order by name`;
     const csrf = req.cookies.eshiet_csrf;
     return page(
       res,
