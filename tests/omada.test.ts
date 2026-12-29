@@ -25,10 +25,14 @@ test("Omada redirects to Eshiet and grants only the purchased device", async () 
   const [coupon] = await purchased(a.u.id);
   assert.ok(coupon.code);
 
-  const arrival = (mac: string) => `/omada/connect?${new URLSearchParams({
+  const arrival = (mac: string, t = String(Date.now())) => `/omada/connect?${new URLSearchParams({
     clientMac: mac, apMac: "10:5A:95:52:0E:52", ssidName: "Building",
-    radioId: "0", site: "Ecosystem One", t: String(Date.now()),
+    radioId: "0", site: "Ecosystem One", t,
   })}`;
+  for (const t of [String(Math.floor(Date.now() / 1000)), String(Date.now() * 1000)]) {
+    const redirect = await app.inject({ url: arrival("AA:BB:CC:DD:EE:03", t), headers: a.headers });
+    assert.equal(redirect.statusCode, 303);
+  }
   const first = await app.inject({ url: arrival("AA:BB:CC:DD:EE:01"), headers: a.headers });
   assert.equal(first.statusCode, 303);
   const contextCookie = String(first.headers["set-cookie"]).split(";", 1)[0];

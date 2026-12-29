@@ -5,6 +5,7 @@ import { reserve, type Client } from "./coupons.js";
 import { check, config, local, matches, sign, sql } from "./core.js";
 import { page, type App } from "./http.js";
 import { Fields, Shell } from "./ui.js";
+import { omadaTimestampMillis } from "./omada-time.js";
 
 const controller = "https://euw1-api-omada-essential-controller.tplinkcloud.com";
 const controllerId = "ffff16b1c3d5f5efc48a9692e8c49842";
@@ -113,8 +114,11 @@ export function omadaRoutes(app: App) {
     if (params.clientMac !== undefined) {
       const parsed = arrival.parse(params);
       check(parsed.ssidName === "Building" && normalizeMac(parsed.apMac) === "10:5A:95:52:0E:52", "Unknown Wi-Fi spot.", 403);
-      const timestamp = parsed.t > 100_000_000_000_000 ? parsed.t / 1000 : parsed.t;
-      check(Math.abs(Date.now() - timestamp) < 600_000, "Wi-Fi connection request expired.", 403);
+      const timestamp = omadaTimestampMillis(parsed.t);
+      const ageMs = Date.now() - timestamp;
+      if (Math.abs(ageMs) >= 600_000)
+        req.log.warn({ omadaTimestamp: parsed.t, ageMs }, "Omada portal timestamp rejected");
+      check(Math.abs(ageMs) < 600_000, "Wi-Fi connection request expired.", 403);
       await associatedGateway({ ...parsed, issued: Date.now(), expires: Date.now() + 7_200_000 });
       res.setCookie("omada_portal", seal({ ...parsed, issued: Date.now(), expires: Date.now() + 7_200_000 }), {
         httpOnly: true, secure: !local, sameSite: "lax", path: "/", maxAge: 7200,
