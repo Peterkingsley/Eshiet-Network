@@ -110,16 +110,18 @@ export function Empty({
   children,
   href,
   action,
+  icon,
 }: {
   title: string;
   children: ReactNode;
   href?: string;
   action?: string;
+  icon?: ReactNode;
 }) {
   return (
     <section className="empty-state">
       <span className="empty-icon">
-        <Wifi aria-hidden size={30} />
+        {icon ?? <Wifi aria-hidden size={30} />}
       </span>
       <h2>{title}</h2>
       <p>{children}</p>

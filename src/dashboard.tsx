@@ -1,4 +1,4 @@
-import { Check, Download, Share2, Smartphone, Ticket, Wifi } from "lucide-react";
+import { Check, Download, Share2, ShoppingBag, Smartphone, Ticket, Wifi } from "lucide-react";
 import { z } from "zod";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
@@ -527,7 +527,7 @@ export function dashboardRoutes(app: App) {
     return page(
       res,
       <Shell title="Orders" active="Order">
-        <Empty title="Orders are coming soon">
+        <Empty title="Orders are coming soon" icon={<ShoppingBag aria-hidden size={30} />}>
           Your marketplace purchases will appear here when shopping launches.
         </Empty>
       </Shell>,
