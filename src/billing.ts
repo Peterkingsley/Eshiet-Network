@@ -220,5 +220,13 @@ export async function sweep() {
       failures++;
       await sql`update payments set review=coalesce(review,'Provider verification failed'),checked_at=now() where provider_reference=${row.provider_reference}`;
     }
+  await retryCouponDeliveries();
   return { checked: rows.length, failures };
+}
+export async function retryCouponDeliveries() {
+  if (!process.env.RESEND_API_KEY) return;
+  const rows = await sql`select o.id from orders o join subscriptions s on s.order_id=o.id
+    join coupons c on c.subscription_id=s.id where o.status='paid' and c.delivered_at is null
+    and s.expires_at>now() order by o.paid_at limit 50`;
+  for (const row of rows) await tryDeliver(row.id);
 }
