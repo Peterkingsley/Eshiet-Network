@@ -14,6 +14,7 @@ export function page(
   body: ReactNode,
   title = "Community Wi-Fi",
   styles: string[] = [],
+  light = false,
 ) {
   return reply.type("text/html").send(
     "<!doctype html>" +
@@ -23,19 +24,23 @@ export function page(
             <meta charSet="utf-8" />
             <meta name="viewport" content="width=device-width,initial-scale=1" />
             <title>{`${title} · Eshiet Network`}</title>
-            <link rel="stylesheet" href="/assets/main.css" />
-            <link rel="stylesheet" href="/assets/account.css" />
-            <link rel="stylesheet" href="/assets/product-ui.css" />
+            {light ? <link rel="stylesheet" href="/assets/portal.css" /> : <>
+              <link rel="stylesheet" href="/assets/main.css" />
+              <link rel="stylesheet" href="/assets/account.css" />
+              <link rel="stylesheet" href="/assets/product-ui.css" />
+            </>}
             {styles.map((href) => (
               <link key={href} rel="stylesheet" href={href} />
             ))}
-            <script src="/assets/app.js" defer />
+            {!light && <script src="/assets/app.js" defer />}
           </head>
           <body>{body}</body>
         </html>,
       ),
   );
 }
+export const portalPage = (reply: FastifyReply, body: ReactNode, title: string) =>
+  page(reply, body, title, [], true);
 export function server() {
   const app = Fastify({
     logger:

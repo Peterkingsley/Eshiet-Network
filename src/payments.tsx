@@ -6,7 +6,7 @@ import { check, config, matches, money, normalizeEmail, plans, sign, sql } from 
 import { member, verified, current } from "./access.js";
 import { checkout, paymentFor, reconcile, walletFor } from "./billing.js";
 import { provider, webhook, kobo } from "./provider.js";
-import { page, type App } from "./http.js";
+import { page, portalPage, type App } from "./http.js";
 import { Details, Empty, Fields, Shell, Status } from "./ui.js";
 import { balanceText, PlanChooser, PurchaseReview } from "./product-ui.js";
 import { Brand } from "./brand.js";
@@ -40,7 +40,7 @@ export function registerPaymentRoutes(app: App) {
     const query = z.object({ planId: z.uuid().optional() }).parse(req.query);
     if (!u) {
       const offers = await plans();
-      return page(res, <main className="panel auth-panel">
+      return portalPage(res, <main className="panel auth-panel">
         <Brand />
         <p className="eyebrow">BUILDING WI-FI</p>
         <h1>Choose a Wi-Fi pass.</h1>
@@ -65,7 +65,7 @@ export function registerPaymentRoutes(app: App) {
     const [wallet, offers] = await Promise.all([u ? walletFor(u.id) : Promise.resolve(null), plans()]);
     const plan = offers.find((offer) => offer.id === planId);
     if (!plan) return res.redirect("/buy");
-    if (!u) return page(res, <main className="panel auth-panel">
+    if (!u) return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <p className="eyebrow">REVIEW YOUR PASS</p>
       <h1>{plan.name} unlimited</h1>

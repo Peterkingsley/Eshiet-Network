@@ -1,0 +1,29 @@
+:root { color-scheme: light; --ink: #101828; --accent: #ff6b00; --line: #e2e5ea; --muted: #596579; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.5 Arial, Helvetica, sans-serif; }
+button, input { font: inherit; }
+a { color: #9d3b00; }
+.panel { width: min(100%, 540px); margin: 0 auto; padding: 34px 24px 70px; }
+.en-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; margin-bottom: 58px; }
+.en-brand-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; background: var(--accent); }
+.en-brand b { font-size: 20px; letter-spacing: -.04em; }
+.en-brand b span { font-weight: 400; }
+.eyebrow { color: #9d3b00; font-size: 11px; font-weight: 700; letter-spacing: .1em; margin: 0 0 8px; }
+h1 { font-size: clamp(30px, 8vw, 40px); line-height: 1.12; letter-spacing: -.04em; margin: 0 0 16px; }
+h2 { font-size: 19px; line-height: 1.3; margin: 0 0 8px; }
+p { line-height: 1.65; color: var(--muted); margin: 0 0 18px; }
+strong { color: var(--ink); }
+.link-list { display: grid; gap: 10px; margin: 28px 0; }
+.link-list a { display: block; padding: 16px 18px; border: 1px solid var(--line); border-radius: 13px; color: var(--ink); text-decoration: none; }
+.link-list a:hover { border-color: var(--accent); }
+.link-list a.button { border-color: var(--accent); }
+.card { border: 1px solid var(--line); border-radius: 18px; padding: 22px; margin: 22px 0; }
+.form { display: grid; gap: 18px; margin: 20px 0; }
+.form label { display: grid; gap: 8px; color: var(--ink); font-weight: 600; }
+.form input { width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid #9aa3b2; border-radius: 11px; background: #fff; color: var(--ink); }
+.form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 20px; background: var(--accent); border: 1px solid var(--accent); border-radius: 12px; color: var(--ink); font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+.button:hover { background: #ff923d; }
+.wide, .form .button { width: 100%; }
+small { color: var(--muted); }
+@media (max-width: 480px) { .panel { padding: 24px 20px 60px; } .en-brand { margin-bottom: 48px; } }

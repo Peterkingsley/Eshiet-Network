@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { reserve, type Client } from "./coupons.js";
 import { check, config, local, matches, sign, sql } from "./core.js";
-import { page, type App } from "./http.js";
+import { portalPage, type App } from "./http.js";
 import { Brand } from "./brand.js";
 import { omadaTimestampMillis } from "./omada-time.js";
 
@@ -111,7 +111,7 @@ export function omadaRoutes(app: App) {
   const attempts = new Map<string, { count: number; expires: number }>();
   app.get("/wifi", async (req, res) => {
     if (req.cookies.omada_portal) return res.redirect("/omada/connect", 303);
-    return page(res, <main className="panel auth-panel">
+    return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <p className="eyebrow">CONNECT TO ESHIET WI-FI</p>
       <h1>Have a Wi-Fi code?</h1>
@@ -121,6 +121,7 @@ export function omadaRoutes(app: App) {
   });
   app.get("/omada/connect", async (req, res) => {
     const params = req.query as Record<string, unknown>;
+    let context: PortalContext;
     if (params.clientMac !== undefined) {
       const parsed = arrival.parse(params);
       check(parsed.ssidName === "Building" && normalizeMac(parsed.apMac) === "10:5A:95:52:0E:52", "Unknown Wi-Fi spot.", 403);
@@ -129,14 +130,14 @@ export function omadaRoutes(app: App) {
       if (Math.abs(ageMs) >= 600_000)
         req.log.warn({ omadaTimestamp: parsed.t, ageMs }, "Omada portal timestamp rejected");
       check(Math.abs(ageMs) < 600_000, "Wi-Fi connection request expired.", 403);
-      await associatedGateway({ ...parsed, issued: Date.now(), expires: Date.now() + 7_200_000 });
-      res.setCookie("omada_portal", seal({ ...parsed, issued: Date.now(), expires: Date.now() + 7_200_000 }), {
+      context = { ...parsed, issued: Date.now(), expires: Date.now() + 7_200_000 };
+      res.setCookie("omada_portal", seal(context), {
         httpOnly: true, secure: !local, sameSite: "lax", path: "/", maxAge: 7200,
       });
-      return res.redirect("/omada/connect", 303);
+    } else {
+      context = unseal(req.cookies.omada_portal);
     }
-    const context = unseal(req.cookies.omada_portal);
-    return page(res, <main className="panel auth-panel">
+    return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <p className="eyebrow">BUILDING WI-FI</p>
       <h1>Get connected.</h1>
@@ -184,7 +185,7 @@ export function omadaRoutes(app: App) {
     } catch (error) {
       req.log.warn({ error: error instanceof Error ? error.name : "Unknown" }, "Omada activation pending");
     }
-    return page(res, <main className="panel auth-panel">
+    return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <h1>{connected ? "You’re connected" : "Activation pending"}</h1>
       <p>{connected ? "Your device has Wi-Fi access for the remaining time on your plan." : "Your device slot is reserved. Retry with the same code on this device in a moment."}</p>
