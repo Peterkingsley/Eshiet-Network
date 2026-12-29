@@ -32,7 +32,7 @@ export function page(
             {styles.map((href) => (
               <link key={href} rel="stylesheet" href={href} />
             ))}
-            {!light && <script src="/assets/app.js" defer />}
+            {light ? <script src="/assets/portal.js" defer /> : <script src="/assets/app.js" defer />}
           </head>
           <body>{body}</body>
         </html>,

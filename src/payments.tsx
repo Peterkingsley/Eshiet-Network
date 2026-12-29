@@ -242,7 +242,7 @@ export function registerPaymentRoutes(app: App) {
         {success ? <>
           <p className="eyebrow">PAYMENT COMPLETE</p>
           <h1>Your Wi-Fi code is ready</h1>
-          {coupon ? <div className="portal-receipt"><small>Your code</small><strong className="portal-coupon">{coupon.code}</strong><p>Save this code. It connects {coupon.device_limit} device{coupon.device_limit === 1 ? "" : "s"}.{coupon.delivered_at ? " We sent a copy to your email." : " Email delivery is pending."}</p></div> : <p>We’re preparing your code. Check this page again shortly.</p>}
+          {coupon ? <div className="portal-receipt"><small>Your Wi-Fi code</small><div className="portal-copy-row"><code className="portal-coupon">{coupon.code}</code><button type="button" className="portal-copy-button" data-copy="" aria-label="Copy Wi-Fi code">Copy</button></div><p>Use it on {coupon.device_limit === 1 ? "one device" : `up to ${coupon.device_limit} devices`}.{coupon.delivered_at ? " A copy was sent to your email." : ""}</p></div> : <p>We’re preparing your code. Check this page again shortly.</p>}
           <a className="button wide" href={req.cookies.omada_portal ? "/omada/connect" : "/wifi"}>Connect with your code</a>
         </> : <>
           <PurchaseSteps step={3} />
@@ -257,9 +257,9 @@ export function registerPaymentRoutes(app: App) {
             <form method="post" action={`/payments/${ref}/check`} className="form"><button className="button outline wide">I have paid · Check status</button></form>
             {p.provider === "mock" && <form method="post" action={`/payments/${ref}/simulate`} className="form"><button name="result" value="succeeded" className="button wide">Simulate payment</button></form>}
           </>}
-          <details className="portal-payment-reference"><summary>Payment reference</summary><code>{ref}</code></details>
+          <details className="portal-payment-reference"><summary>Payment reference</summary><div className="portal-copy-row"><code>{ref}</code><button type="button" className="portal-copy-button" data-copy="" aria-label="Copy payment reference">Copy</button></div></details>
         </>}
-        <p className="portal-footnote"><a href="/buy">Back to Wi-Fi passes</a></p>
+        {!success && <p className="portal-footnote"><a href="/buy">Back to Wi-Fi passes</a></p>}
       </main>, title);
     }
     const [entry] = u && !guest
