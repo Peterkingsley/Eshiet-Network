@@ -1,15 +1,16 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { check, sign, sql, type Tx } from "./core.js";
+import { formatCouponCode, generateCouponCode, normalizeCouponCode } from "./coupon-code.js";
 import { sendCoupon } from "./email.js";
 
 const key = Buffer.from(sign("coupon encryption v1"), "hex");
-const digest = (code: string) => sign(`coupon lookup:${code.replace(/[\s-]/g, "").toUpperCase()}`);
+const digest = (code: string) => sign(`coupon lookup:${normalizeCouponCode(code)}`);
 export async function issue(tx: Tx, subscription: string, deviceLimit: number) {
   check([1, 2].includes(deviceLimit), "A coupon must allow one or two devices.");
   await tx`select id from subscriptions where id=${subscription} for update`;
   const [existing] = await tx`select id from coupons where subscription_id=${subscription} limit 1`;
   if (existing) return;
-  const code = randomBytes(16).toString("hex").toUpperCase();
+  const code = generateCouponCode();
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   cipher.setAAD(Buffer.from(subscription));
@@ -22,10 +23,7 @@ function reveal(encoded: string, subscription: string) {
   const cipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12));
   cipher.setAAD(Buffer.from(subscription));
   cipher.setAuthTag(bytes.subarray(-16));
-  return Buffer.concat([cipher.update(bytes.subarray(12, -16)), cipher.final()])
-    .toString()
-    .match(/.{4}/g)
-    ?.join("-");
+  return formatCouponCode(Buffer.concat([cipher.update(bytes.subarray(12, -16)), cipher.final()]).toString());
 }
 export async function couponForOrder(order: string) {
   const [row] = await sql<{

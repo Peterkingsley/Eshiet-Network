@@ -58,6 +58,7 @@ for (const [plan, count, hours] of [
     await Promise.all([reconcile(ref), reconcile(ref)]);
     const codes = await purchased(a.u.id);
     assert.equal(codes.length, 1);
+    assert.match(codes[0].code ?? "", /^(?:[2-9A-HJ-NP-Z]{4}-){2}[2-9A-HJ-NP-Z]{4}$/);
     assert.equal(codes[0].device_limit, count);
     assert.equal(codes[0].devices_remaining, count);
     const [s] =

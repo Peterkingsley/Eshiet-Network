@@ -10,7 +10,10 @@ const message = z
   .trim()
   .min(3)
   .max(1500)
-  .refine((s) => !/(?:[0-9a-f][ -]?){32}/i.test(s), "Remove coupon codes before sending.");
+  .refine(
+    (s) => !/(?:[0-9a-f][ -]?){32}|\b(?:[2-9a-hj-np-z]{4}[- ]){2}[2-9a-hj-np-z]{4}\b/i.test(s),
+    "Remove coupon codes before sending.",
+  );
 export function supportRoutes(app: App) {
   app.get("/terms", async (_, res) =>
     page(
