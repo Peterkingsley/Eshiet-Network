@@ -34,16 +34,18 @@ export function Shell({
   active,
   hideTitle = false,
   className,
+  guest = false,
 }: {
   children: ReactNode;
   title: string;
   active?: string;
   hideTitle?: boolean;
   className?: string;
+  guest?: boolean;
 }) {
   return (
-    <main className={className ? `account ${className}` : "account"}>
-      <aside className="sidebar">
+    <main className={`${className ? `account ${className}` : "account"}${guest ? " guest-account" : ""}`}>
+      {!guest && <aside className="sidebar">
         <Brand href="/dashboard" />
         <p className="eyebrow">YOUR EVERYDAY CONNECTION</p>
         <nav aria-label="Desktop account">
@@ -71,31 +73,31 @@ export function Shell({
           <br />
           One connection.
         </small>
-      </aside>
+      </aside>}
       <div className="wrap">
         {!hideTitle && (
           <header className="page-heading">
-            <a className="icon-button" href="/dashboard" aria-label="Back to home">
+            <a className="icon-button" href={guest ? "/buy" : "/dashboard"} aria-label="Back">
               <ArrowLeft aria-hidden size={20} />
             </a>
             <div>
               <p className="eyebrow">ESHIET NETWORK</p>
               <h1>{title}</h1>
             </div>
-            <a className="icon-button" href="/settings" aria-label="Account settings">
+            {!guest && <a className="icon-button" href="/settings" aria-label="Account settings">
               <ShieldCheck aria-hidden size={20} />
-            </a>
+            </a>}
           </header>
         )}
         {children}
-        <nav className="dock" aria-label="Account">
+        {!guest && <nav className="dock" aria-label="Account">
           {links.map(([label, url, Icon]) => (
             <a href={url} key={label} aria-current={label === active ? "page" : undefined}>
               <Icon aria-hidden size={20} />
               {label}
             </a>
           ))}
-        </nav>
+        </nav>}
       </div>
     </main>
   );

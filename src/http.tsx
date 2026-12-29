@@ -60,6 +60,7 @@ export function server() {
     "/forgot-password",
     "/reset-password",
     "/resend-verification",
+    "/orders/guest",
   ]);
   const bucket = (req: import("fastify").FastifyRequest) =>
     req.method === "POST" && sensitive.has(req.routeOptions.url ?? "")
@@ -100,7 +101,7 @@ export function server() {
         <main className="panel">
           <h1>Unable to continue</h1>
           <p role="alert">{message}</p>
-          <a href="/">Home</a> · <a href="/dashboard">My account</a> · <a href="/portal">Portal</a>
+          <a href="/">Home</a> · <a href="/dashboard">My account</a> · <a href="/wifi">Connect to Wi-Fi</a>
         </main>,
         "Check details",
       );

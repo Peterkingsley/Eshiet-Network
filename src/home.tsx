@@ -100,7 +100,7 @@ export function Home({
             </a>
           </div>
           <p className="en-hero-note">
-            Already have a coupon? <a href="/portal">Claim it here</a>.
+            Already have a coupon? <a href="/wifi">Connect with it</a>.
           </p>
         </div>
         <figure className="en-hero-photo">
@@ -309,7 +309,7 @@ export function Home({
             <h2>Account</h2>
             <a href="/register">Create account</a>
             <a href="/login">Sign in</a>
-            <a href="/portal">Claim a coupon</a>
+            <a href="/wifi">Connect with a coupon</a>
           </nav>
         </div>
         <div className="en-container en-footer-bottom">

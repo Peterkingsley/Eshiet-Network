@@ -78,16 +78,22 @@ export function registerAuthRoutes(app: import("./http.js").App) {
     const email = normalizeEmail(data.email),
       phone = normalizePhone(data.phone);
     const [existing] = await sql<
-      { id: string; email_verified_at: string | null }[]
-    >`select id,email_verified_at from users where normalized_email=${email}`;
-    if (existing) {
+      { id: string; email_verified_at: string | null; guest: boolean }[]
+    >`select id,email_verified_at,guest from users where normalized_email=${email}`;
+    if (existing && !existing.guest) {
       check(false, "This email already exists.", 409);
     }
-    const userId = randomUUID();
+    const userId = existing?.id ?? randomUUID();
     const password = await passwordHash(data.password);
     const raw = token();
     await sql.begin(async (tx) => {
-      await tx`insert into users(id,full_name,normalized_email,phone_e164,password_hash) values(${userId},${data.full_name},${email},${phone},${password})`;
+      if (existing) {
+        const updated = await tx`update users set full_name=${data.full_name},phone_e164=${phone},password_hash=${password},guest=false,updated_at=now()
+          where id=${userId} and guest=true returning id`;
+        check(updated.length, "This email already exists.", 409);
+      } else {
+        await tx`insert into users(id,full_name,normalized_email,phone_e164,password_hash) values(${userId},${data.full_name},${email},${phone},${password})`;
+      }
       await tx`insert into email_verification_tokens(user_id,token_hash,expires_at) values(${userId},${hash(raw)},now()+interval '24 hours')`;
       if (data.marketing)
         await tx`insert into marketing_consents(user_id,consented,source,notice_version) values(${userId},true,'registration','v1')`;
@@ -207,7 +213,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
     const data = loginSchema.parse(form(req));
     const [user] = await sql<
       { id: string; password_hash: string; email_verified_at: string | null }[]
-    >`select id,password_hash,email_verified_at from users where status='active' and normalized_email=${normalizeEmail(data.email)}`;
+    >`select id,password_hash,email_verified_at from users where status='active' and not guest and normalized_email=${normalizeEmail(data.email)}`;
     check(
       user && (await passwordMatches(data.password, user.password_hash)),
       "Email or password is incorrect.",
@@ -256,7 +262,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
   );
   app.post("/forgot-password", async (req: FastifyRequest, res: FastifyReply) => {
     const email = normalizeEmail(z.object({ email: z.string().email() }).parse(form(req)).email);
-    const [user] = await sql`select id from users where normalized_email=${email}`;
+    const [user] = await sql`select id from users where normalized_email=${email} and not guest`;
     let link = "";
     if (user) {
       const raw = token();

@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { check, sign, sql, type Tx } from "./core.js";
+import { sendCoupon } from "./email.js";
 
 const key = Buffer.from(sign("coupon encryption v1"), "hex");
 const digest = (code: string) => sign(`coupon lookup:${code.replace(/[\s-]/g, "").toUpperCase()}`);
@@ -25,6 +26,29 @@ function reveal(encoded: string, subscription: string) {
     .toString()
     .match(/.{4}/g)
     ?.join("-");
+}
+export async function couponForOrder(order: string) {
+  const [row] = await sql<{
+    subscription_id: string;
+    ciphertext: string;
+    plan_name: string;
+    device_limit: number;
+    expires_at: Date;
+    email: string;
+    delivered_at: Date | null;
+  }[]>`select c.subscription_id,c.ciphertext,c.device_limit,c.delivered_at,
+    s.expires_at,s.speed_policy_snapshot->>'name' as plan_name,u.normalized_email as email
+    from orders o join subscriptions s on s.order_id=o.id
+    join coupons c on c.subscription_id=s.id join users u on u.id=o.user_id
+    where o.id=${order} and o.status='paid' limit 1`;
+  if (!row) return null;
+  return { ...row, code: reveal(row.ciphertext, row.subscription_id) ?? "" };
+}
+export async function deliverCouponForOrder(order: string) {
+  const coupon = await couponForOrder(order);
+  if (!coupon || coupon.delivered_at) return;
+  await sendCoupon(coupon.email, coupon.plan_name, coupon.code, coupon.device_limit);
+  await sql`update coupons set delivered_at=now() where subscription_id=${coupon.subscription_id} and delivered_at is null`;
 }
 export async function purchased(user: string) {
   const rows = await sql<
@@ -57,7 +81,7 @@ export type Client = {
   gateway: string;
   site: string;
   nonce: string;
-  user: string;
+  user: string | null;
   expires: number;
 };
 export async function reserve(code: string, client: Client) {
@@ -73,13 +97,8 @@ export async function reserve(code: string, client: Client) {
     const [device] =
       await tx`insert into devices(identity_hash) values(${client.identity}) on conflict(identity_hash) do update set last_seen_at=now() returning id`;
     const [other] =
-      await tx`select id,claimant from coupon_redemptions where coupon_id=${v.id} and device_id=${device.id}`;
+      await tx`select id from coupon_redemptions where coupon_id=${v.id} and device_id=${device.id}`;
     if (other) {
-      check(
-        other.claimant === client.user,
-        "This device is already registered to another account.",
-        409,
-      );
       return String(other.id);
     }
     check(v.devices_used < v.device_limit, "All device slots for this coupon are already claimed.", 409);

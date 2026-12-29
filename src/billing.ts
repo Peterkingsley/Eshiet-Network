@@ -1,4 +1,4 @@
-import { issue } from "./coupons.js";
+import { deliverCouponForOrder, issue } from "./coupons.js";
 import { randomUUID } from "node:crypto";
 import { check, config, sql, deviceLimit, type Tx, type Plan, type AuthUser } from "./core.js";
 import { initialize, lookup, provider, KoraRequestError } from "./provider.js";
@@ -17,9 +17,14 @@ export async function walletFor(user: string) {
 }
 async function eligible(tx: Tx, user: string) {
   const [owner] = await tx`select status from users where id=${user} for update`;
-  const [live] =
-    await tx`select id from subscriptions where user_id=${user} and expires_at>clock_timestamp() and status in ('active','suspended')`;
-  return owner.status === "active" && !live;
+  return owner?.status === "active";
+}
+async function tryDeliver(order: string) {
+  try {
+    await deliverCouponForOrder(order);
+  } catch (error) {
+    console.error("[coupon] Delivery pending", error instanceof Error ? error.name : "unknown");
+  }
 }
 async function fulfill(tx: Tx, user: string, order: string, plan: Plan) {
   const [sub] =
@@ -33,14 +38,15 @@ export type Intent = { key: string } & (
   | { kind: "topup"; amount: number; fee: number }
   | { kind: "wallet" | "kora"; planId: string; version: number }
 );
-export async function checkout(u: AuthUser, input: Intent) {
+export async function checkout(u: AuthUser, input: Intent, guest = false) {
+  check(!guest || input.kind === "kora", "Guest checkout requires direct payment.");
   const key = `${u.id}:${input.key}`;
   const id = randomUUID(),
     reference = `esh-${id}`;
   const result = await sql.begin(async (tx) => {
     // All starts and settlements for one purchaser serialize on this row.
     const [owner] = await tx`select status,email_verified_at from users where id=${u.id} for update`;
-    check(owner?.email_verified_at && owner.status === "active", "Verified account required.", 403);
+    check(owner?.status === "active" && (guest || owner.email_verified_at), "Verified account required.", 403);
     let total: number;
     if (input.kind === "topup") {
       const [old] = await tx`select * from wallet_topups where request_key=${key}`;
@@ -77,7 +83,7 @@ export async function checkout(u: AuthUser, input: Intent) {
         );
         return { reference: old.provider_reference };
       }
-      check(await eligible(tx, u.id), "Renew after your current subscription expires.", 409);
+      check(await eligible(tx, u.id), "Account unavailable.", 409);
       const [plan] = await tx<
         Plan[]
       >`select * from plans where id=${input.planId} and active and version=${input.version} for share`;
@@ -100,14 +106,18 @@ export async function checkout(u: AuthUser, input: Intent) {
  values(${input.kind === "topup" ? null : id},${input.kind === "topup" ? id : null},${provider},${reference},'pending',${total})`;
     return { reference, total };
   });
+  if (input.kind === "wallet") {
+    const [paid] = await sql`select id from orders where idempotency_key=${key} and status='paid'`;
+    if (paid) await tryDeliver(paid.id);
+  }
   if (provider === "kora" && result.total) {
     try {
-      const url = await initialize(reference, result.total, u.normalized_email, u.full_name, {
+      const url = await initialize(result.reference, result.total, u.normalized_email, u.full_name, {
         purpose: input.kind === "topup" ? "wallet-funding" : "data-plan",
         userId: u.id,
         ...(input.kind === "topup" ? {} : { planId: input.planId }),
       });
-      await sql`update payments set checkout_url=${url} where provider_reference=${reference}`;
+      await sql`update payments set checkout_url=${url} where provider_reference=${result.reference}`;
     } catch (error) {
       // A timeout/5xx may have created a charge. Preserve uncertain attempts
       // for verification without reinitializing or delivering any value.
@@ -115,7 +125,7 @@ export async function checkout(u: AuthUser, input: Intent) {
       await sql.begin(async (tx) => {
         const [changed] = await tx`update payments set status=${rejected ? "failed" : "pending"},
           review=${rejected ? null : "Checkout initialization confirmation pending"},checked_at=clock_timestamp()
-          where provider_reference=${reference} and status='pending' and checkout_url is null
+          where provider_reference=${result.reference} and status='pending' and checkout_url is null
           returning wallet_topup_id,order_id`;
         if (rejected && changed?.wallet_topup_id)
           await tx`update wallet_topups set status='failed' where id=${changed.wallet_topup_id} and status='pending'`;
@@ -135,7 +145,7 @@ export async function paymentFor(reference: string, user: string) {
 export async function reconcile(reference: string, hint?: { amount: number; event: string }) {
   const result = await lookup(reference);
   check(!hint || hint.amount === result.amount, "Payment amount mismatch.");
-  return sql.begin(async (tx) => {
+  await sql.begin(async (tx) => {
     const [p] =
       await tx`select p.*,coalesce(t.user_id,o.user_id) as owner,t.amount_minor as credit,o.plan_snapshot from payments p left join wallet_topups t on p.wallet_topup_id=t.id left join orders o on p.order_id=o.id where p.provider_reference=${reference} and p.provider=${provider} for update of p`;
     check(p && Number(p.amount_minor) === result.amount && p.currency === "NGN", "Invalid settlement.");
@@ -174,6 +184,9 @@ export async function reconcile(reference: string, hint?: { amount: number; even
     await tx`update payments set status=${status},review=${review},webhook_event_id=${event},
  verified_at=case when ${status}='succeeded' then coalesce((select paid_at from orders where id=${p.order_id}),clock_timestamp()) else verified_at end where id=${p.id}`;
   });
+  const [paid] = await sql`select o.id from payments p join orders o on o.id=p.order_id
+    where p.provider_reference=${reference} and o.status='paid'`;
+  if (paid) await tryDeliver(paid.id);
 }
 export async function sweep() {
   const rows =

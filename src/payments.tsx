@@ -1,15 +1,20 @@
 import { Check, Copy, CreditCard, Wallet } from "lucide-react";
-import { subscriptions } from "./coupons.js";
+import { couponForOrder } from "./coupons.js";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { check, config, money, plans, sql } from "./core.js";
+import { check, config, matches, money, normalizeEmail, plans, sign, sql } from "./core.js";
 import { member, verified, current } from "./access.js";
 import { checkout, paymentFor, reconcile, walletFor } from "./billing.js";
 import { provider, webhook, kobo } from "./provider.js";
 import { page, type App } from "./http.js";
 import { Details, Empty, Fields, Shell, Status } from "./ui.js";
 import { balanceText, PlanChooser, PurchaseReview } from "./product-ui.js";
+import { Brand } from "./brand.js";
 
 const reference = z.object({ reference: z.string().regex(/^[\w-]{1,100}$/) });
+const guestToken = (ref: string) => `${ref}.${sign(`guest-payment:${ref}`)}`;
+const hasGuestToken = (ref: string, cookie: string | undefined) =>
+  !!cookie && matches(cookie, guestToken(ref));
 export const ledger = (id: string) =>
   sql<
     { id: string; entry_type: string; amount_minor: string; created_at: Date; source_id: string }[]
@@ -32,8 +37,21 @@ export function registerPaymentRoutes(app: App) {
   app.get("/api/v1/me/wallet/transactions", async (req) => ledger((await member(req)).id));
   app.get("/buy", async (req, res) => {
     const u = await current(req);
-    if (!u) return res.redirect("/login");
     const query = z.object({ planId: z.uuid().optional() }).parse(req.query);
+    if (!u) {
+      const offers = await plans();
+      return page(res, <main className="panel auth-panel">
+        <Brand />
+        <p className="eyebrow">BUILDING WI-FI</p>
+        <h1>Choose a Wi-Fi pass.</h1>
+        <p>Pay once and get a code you can use or share. No account is needed.</p>
+        <div className="link-list">{offers.map((plan) => <a key={plan.id} href={`/buy/confirm?planId=${plan.id}`}>
+          <strong>{plan.name} · {money(plan.price)}</strong><br />{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"} →
+        </a>)}</div>
+        <p>Already have a code? <a href="/wifi">Connect with it</a>.</p>
+        <p><a href="/login">Sign in to use your wallet</a></p>
+      </main>, "Choose a Wi-Fi pass");
+    }
     const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
     return page(
       res,
@@ -44,29 +62,52 @@ export function registerPaymentRoutes(app: App) {
   app.get("/buy/confirm", async (req, res) => {
     const u = await current(req);
     const { planId } = z.object({ planId: z.uuid() }).parse(req.query);
-    if (!u) {
-      res.setCookie("eshiet_selected_plan", planId, {
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.APP_MODE !== "local",
-        maxAge: 3600,
-      });
-      return res.redirect("/login");
-    }
-    const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
+    const [wallet, offers] = await Promise.all([u ? walletFor(u.id) : Promise.resolve(null), plans()]);
     const plan = offers.find((offer) => offer.id === planId);
     if (!plan) return res.redirect("/buy");
+    if (!u) return page(res, <main className="panel auth-panel">
+      <Brand />
+      <p className="eyebrow">REVIEW YOUR PASS</p>
+      <h1>{plan.name} unlimited</h1>
+      <p><strong>{money(plan.price)}</strong> · {plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</p>
+      <p>Enter the email where we should send your code. You can use it yourself or share it.</p>
+      <form method="post" action="/orders/guest" className="form">
+        <input type="hidden" name="planId" value={plan.id} />
+        <input type="hidden" name="version" value={plan.version} />
+        <input type="hidden" name="key" value={randomUUID()} />
+        <label>Email for your code<input name="email" type="email" autoComplete="email" required /></label>
+        <button className="button wide">Pay {money(plan.price)} securely</button>
+      </form>
+      <p><a href={`/buy?planId=${plan.id}`}>Change plan</a> · <a href="/login">Use my wallet</a></p>
+    </main>, "Review Wi-Fi pass");
+    check(wallet, "Wallet unavailable.", 500);
     return page(
       res,
       <PurchaseReview
         wallet={wallet}
         plan={plan}
         csrf={req.cookies.eshiet_csrf}
-        active={(await subscriptions(u.id)).some((s) => ["active", "suspended"].includes(s.state))}
       />,
       "Confirm purchase",
     );
+  });
+  app.post("/orders/guest", async (req, res) => {
+    const data = z.object({ planId: z.uuid(), key: z.uuid(), version: z.coerce.number().int().positive(), email: z.email() }).parse(req.body);
+    const email = normalizeEmail(data.email);
+    await sql`insert into users(full_name,normalized_email,guest) values('Wi-Fi guest',${email},true)
+      on conflict(normalized_email) do nothing`;
+    const [buyer] = await sql<{
+      id: string; full_name: string; normalized_email: string; phone_e164: string | null;
+      email_verified_at: string | null; status: string; role: string;
+    }[]>`select id,full_name,normalized_email,phone_e164,email_verified_at,status,role from users where normalized_email=${email}`;
+    check(buyer?.status === "active", "This email cannot be used for checkout.", 409);
+    const target = await checkout({ ...buyer, phone_e164: buyer.phone_e164 ?? "" },
+      { kind: "kora", planId: data.planId, key: data.key, version: data.version }, true);
+    const ref = target.split("/").pop() ?? "";
+    res.setCookie("eshiet_guest_payment", guestToken(ref), {
+      path: "/", httpOnly: true, secure: process.env.APP_MODE !== "local", sameSite: "lax", maxAge: 604800,
+    });
+    return res.redirect(target, 303);
   });
   app.post("/orders/:kind", async (req, res) => {
     const u = await verified(req);
@@ -158,10 +199,16 @@ export function registerPaymentRoutes(app: App) {
     return res.redirect(await checkout(u, { kind: "topup", key, fee, amount: kobo(amount) }), 303);
   });
   app.get("/payments/:reference", async (req, res) => {
-    const u = await current(req);
-    if (!u) return res.redirect("/login");
     const { reference: ref } = reference.parse(req.params);
-    const p = await paymentFor(ref, u.id);
+    const u = await current(req);
+    const guest = hasGuestToken(ref, req.cookies.eshiet_guest_payment);
+    if (!u && !guest) return res.redirect("/login");
+    const p = guest
+      ? (await sql`select p.*,t.amount_minor as credit,t.fee_minor,o.plan_snapshot from payments p
+        left join wallet_topups t on p.wallet_topup_id=t.id left join orders o on p.order_id=o.id
+        where p.provider_reference=${ref} and p.order_id is not null`)[0]
+      : await paymentFor(ref, u?.id ?? "");
+    check(p, "Unknown payment.", 404);
     const success = p.status === "succeeded" && !p.review;
     const failed = ["failed", "reversed"].includes(p.status);
     const pendingCheckout = p.provider === "kora" && p.status === "pending" && !p.checkout_url;
@@ -181,11 +228,13 @@ export function registerPaymentRoutes(app: App) {
               : p.credit
                 ? "Complete your deposit"
                 : "Complete payment";
-    const [entry] =
-      await sql`select l.id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${u.id} and l.source_id=coalesce(${p.wallet_topup_id}::uuid,${p.order_id}::uuid) order by l.created_at desc limit 1`;
+    const [entry] = u && !guest
+      ? await sql`select l.id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${u.id} and l.source_id=coalesce(${p.wallet_topup_id}::uuid,${p.order_id}::uuid) order by l.created_at desc limit 1`
+      : [];
+    const coupon = success && p.order_id ? await couponForOrder(p.order_id) : null;
     return page(
       res,
-      <Shell title={title} active="Home" className="funding-page">
+      <Shell title={title} active="Home" className="funding-page" guest={guest}>
         {success ? (
           <section className="success-screen">
             <span className="success-icon">
@@ -198,8 +247,9 @@ export function registerPaymentRoutes(app: App) {
                 : "Your plan and coupon code are ready."}
             </p>
             <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
-            <a className="button wide" href={p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
-              {p.credit ? "Done" : "View coupons"}
+            {guest && coupon && <div className="card"><p>Your Wi-Fi code</p><strong className="amount">{coupon.code}</strong><p>Save this code. Use it on up to {coupon.device_limit} device{coupon.device_limit === 1 ? "" : "s"}.{coupon.delivered_at ? " A copy was sent to your email." : " Email delivery is pending."}</p></div>}
+            <a className="button wide" href={guest ? req.cookies.omada_portal ? "/omada/connect" : "/wifi" : p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
+              {guest ? "Connect this device" : p.credit ? "Done" : "View coupons"}
             </a>
             {entry && (
               <a className="text-link" href={`/transactions/${entry.id}`}>
@@ -223,7 +273,7 @@ export function registerPaymentRoutes(app: App) {
                 unavailableCheckout
                   ? "/support"
                   : pendingCheckout
-                    ? "/dashboard"
+                    ? guest ? "/buy" : "/dashboard"
                     : p.review
                       ? "/support"
                       : p.wallet_topup_id
@@ -332,34 +382,39 @@ export function registerPaymentRoutes(app: App) {
             <p className="muted center">Your balance updates only when the provider verifies payment.</p>
           </>
         )}
-        <a className="text-link" href="/dashboard">
-          Back to wallet
+        <a className="text-link" href={guest ? "/buy" : "/dashboard"}>
+          {guest ? "Back to Wi-Fi passes" : "Back to wallet"}
         </a>
       </Shell>,
       title,
     );
   });
   app.post("/payments/:reference/check", async (req, res) => {
-    const u = await verified(req);
     const { reference: ref } = reference.parse(req.params);
-    await paymentFor(ref, u.id);
+    if (!hasGuestToken(ref, req.cookies.eshiet_guest_payment)) {
+      const u = await verified(req);
+      await paymentFor(ref, u.id);
+    }
     await reconcile(ref);
     return res.redirect(`/payments/${ref}`, 303);
   });
   app.post("/payments/:reference/simulate", async (req, res) => {
     check(provider === "mock", "Simulation disabled.", 404);
-    const u = await verified(req);
     const { reference: ref } = reference.parse(req.params);
+    const guest = hasGuestToken(ref, req.cookies.eshiet_guest_payment);
+    const u = guest ? null : await verified(req);
     const { result } = z.object({ result: z.enum(["succeeded", "failed"]) }).parse(req.body);
-    const p = await paymentFor(ref, u.id);
+    const p = guest ? (await sql`select * from payments where provider_reference=${ref} and order_id is not null`)[0] : await paymentFor(ref, u?.id ?? "");
     check(p.provider === "mock", "Simulation disabled.", 404);
     await sql`update payments set mock_result=${result} where id=${p.id} and status='pending' and mock_result is null`;
     await reconcile(ref);
-    const final = await paymentFor(ref, u.id);
+    const final = guest ? (await sql`select * from payments where provider_reference=${ref} and order_id is not null`)[0] : await paymentFor(ref, u?.id ?? "");
     return res.redirect(
       final.status !== "succeeded" || final.review
         ? `/payments/${ref}`
-        : p.credit
+        : guest
+          ? `/payments/${ref}`
+          : p.credit
           ? `/payments/${ref}`
           : "/dashboard#coupons",
       303,

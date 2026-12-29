@@ -82,12 +82,10 @@ export function PurchaseReview({
   wallet,
   plan,
   csrf,
-  active,
 }: {
   wallet: { balance: number; frozen: boolean };
   plan: Plan;
   csrf: string | undefined;
-  active?: boolean;
 }) {
   const remaining = wallet.balance - plan.price;
   return (
@@ -115,15 +113,7 @@ export function PurchaseReview({
         Your plan starts when payment is verified. You receive one coupon code. Claim the same code on
         each device you want to connect, up to your plan's device limit.
       </p>
-      {active ? (
-        <div className="notice">
-          <h2>You already have an active plan</h2>
-          <p>You can renew after your current plan expires.</p>
-          <a className="button" href="/subscriptions">
-            View subscription
-          </a>
-        </div>
-      ) : wallet.frozen ? (
+      {wallet.frozen ? (
         <p role="status">
           Your wallet is under review. <a href="/support">Contact support</a>.
         </p>
@@ -144,7 +134,7 @@ export function PurchaseReview({
           </button>
         </form>
       )}
-      {!active && !wallet.frozen && (
+      {!wallet.frozen && (
         <form method="post" action="/orders/kora">
           <Fields csrf={csrf} />
           <input type="hidden" name="planId" value={plan.id} />

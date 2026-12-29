@@ -48,6 +48,15 @@
 .account {
   padding-left: 240px;
 }
+.account.guest-account {
+  padding-left: 0;
+}
+.guest-account .wrap {
+  max-width: 680px;
+}
+.guest-account .page-heading > .icon-button:first-child {
+  display: inline-grid;
+}
 .dock {
   display: none;
 }

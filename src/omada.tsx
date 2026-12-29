@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { current, verified } from "./access.js";
 import { reserve, type Client } from "./coupons.js";
 import { check, config, local, matches, sign, sql } from "./core.js";
 import { page, type App } from "./http.js";
-import { Fields, Shell } from "./ui.js";
+import { Brand } from "./brand.js";
 import { omadaTimestampMillis } from "./omada-time.js";
 
 const controller = "https://euw1-api-omada-essential-controller.tplinkcloud.com";
@@ -109,6 +108,17 @@ async function authorize(context: PortalContext, redemption: string) {
 }
 
 export function omadaRoutes(app: App) {
+  const attempts = new Map<string, { count: number; expires: number }>();
+  app.get("/wifi", async (req, res) => {
+    if (req.cookies.omada_portal) return res.redirect("/omada/connect", 303);
+    return page(res, <main className="panel auth-panel">
+      <Brand />
+      <p className="eyebrow">CONNECT TO ESHIET WI-FI</p>
+      <h1>Have a Wi-Fi code?</h1>
+      <p>Join Building Wi-Fi on the device you want to connect. The connection page will open so you can enter your code. You don’t need to sign in.</p>
+      <p>Need a code? <a href="/buy">Choose a Wi-Fi pass</a>. You can buy it for yourself or share it with someone else.</p>
+    </main>, "Connect to Wi-Fi");
+  });
   app.get("/omada/connect", async (req, res) => {
     const params = req.query as Record<string, unknown>;
     if (params.clientMac !== undefined) {
@@ -126,28 +136,42 @@ export function omadaRoutes(app: App) {
       return res.redirect("/omada/connect", 303);
     }
     const context = unseal(req.cookies.omada_portal);
-    const user = await current(req);
-    return page(res, <Shell title="Connect to Eshiet Wi-Fi" className="portal">
-      <p>You’re connected to Building. Choose a plan or claim your coupon to get online.</p>
-      {user ? <form action="/omada/claim" method="post" className="form">
-        <Fields csrf={req.cookies.eshiet_csrf} />
-        <label>Coupon code<input name="code" required maxLength={64} autoComplete="off" /></label>
-        <button className="button" type="submit">Claim and connect</button>
-      </form> : <a className="button" href="/login?next=omada">Sign in to connect</a>}
-      <p><a href="/buy">Buy a plan</a> · <a href="/coupons">My coupons</a></p>
+    return page(res, <main className="panel auth-panel">
+      <Brand />
+      <p className="eyebrow">BUILDING WI-FI</p>
+      <h1>Get connected.</h1>
+      <p>Eshiet gives you unlimited internet on this Wi-Fi network for the time you choose. Buy a pass to get a code, or enter a code someone shared with you.</p>
+      <div className="link-list">
+        <a className="button" href="/buy">Get a Wi-Fi pass</a>
+        <a href="#claim">I already have a code ↓</a>
+      </div>
+      <section id="claim" className="card">
+        <h2>Connect with a code</h2>
+        <p>Enter your code on the device you want to connect. No account is needed.</p>
+        <form action="/omada/claim" method="post" className="form">
+          <label>Wi-Fi code<input name="code" required maxLength={64} autoComplete="off" /></label>
+          <button className="button" type="submit">Connect this device</button>
+        </form>
+        <p>What’s a code? It’s the pass you receive after buying a plan. <a href="/buy">See passes</a>.</p>
+      </section>
       <small>Wi-Fi spot: {context.ssidName}</small>
-    </Shell>, "Connect to Eshiet Wi-Fi");
+    </main>, "Connect to Eshiet Wi-Fi");
   });
   app.post("/omada/claim", async (req, res) => {
-    const user = await verified(req);
     const context = unseal(req.cookies.omada_portal);
     const gateway = await associatedGateway(context);
     const { code } = z.object({ code: z.string().trim().min(1).max(64) }).parse(req.body);
+    const now = Date.now();
+    const key = `${req.ip}:${normalizeMac(context.clientMac)}`;
+    const attempt = attempts.get(key);
+    if (!attempt || attempt.expires < now) attempts.set(key, { count: 1, expires: now + 60_000 });
+    else check(++attempt.count <= 12, "Too many code attempts. Wait a minute.", 429);
+    if (attempts.size > 5000) for (const [name, value] of attempts) if (value.expires < now) attempts.delete(name);
     const client: Client = {
       identity: sign(`omada-device:${normalizeMac(context.clientMac)}`, config.GATEWAY_KEY),
       gateway: gateway.id,
       site: gateway.site_id,
-      user: user.id,
+      user: null,
       nonce: randomUUID(),
       expires: context.expires,
     };
@@ -160,10 +184,11 @@ export function omadaRoutes(app: App) {
     } catch (error) {
       req.log.warn({ error: error instanceof Error ? error.name : "Unknown" }, "Omada activation pending");
     }
-    return page(res, <Shell title={connected ? "Wi-Fi connected" : "Activation pending"} className="portal">
+    return page(res, <main className="panel auth-panel">
+      <Brand />
       <h1>{connected ? "You’re connected" : "Activation pending"}</h1>
       <p>{connected ? "Your device has Wi-Fi access for the remaining time on your plan." : "Your device slot is reserved. Retry with the same code on this device in a moment."}</p>
-      <a className="button" href="/omada/connect">{connected ? "Done" : "Retry activation"}</a>
-    </Shell>, "Wi-Fi activation");
+      <a className="button" href="/omada/connect">{connected ? "Done" : "Return to code entry"}</a>
+    </main>, "Wi-Fi activation");
   });
 }
