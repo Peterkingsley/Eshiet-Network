@@ -39,7 +39,7 @@ export async function couponForOrder(order: string) {
   }[]>`select c.subscription_id,c.ciphertext,c.device_limit,c.delivered_at,
     s.expires_at,s.speed_policy_snapshot->>'name' as plan_name,u.normalized_email as email
     from orders o join subscriptions s on s.order_id=o.id
-    join coupons c on c.subscription_id=s.id join users u on u.id=o.user_id
+    join coupons c on c.subscription_id=s.id join users u on u.id=s.user_id
     where o.id=${order} and o.status='paid' limit 1`;
   if (!row) return null;
   return { ...row, code: reveal(row.ciphertext, row.subscription_id) ?? "" };
@@ -47,8 +47,9 @@ export async function couponForOrder(order: string) {
 export async function deliverCouponForOrder(order: string) {
   const coupon = await couponForOrder(order);
   if (!coupon || coupon.delivered_at) return;
-  await sendCoupon(coupon.email, coupon.plan_name, coupon.code, coupon.device_limit);
-  await sql`update coupons set delivered_at=now() where subscription_id=${coupon.subscription_id} and delivered_at is null`;
+  const delivery = await sendCoupon(coupon.email, coupon.plan_name, coupon.code, coupon.device_limit);
+  if (!delivery.sandbox)
+    await sql`update coupons set delivered_at=now() where subscription_id=${coupon.subscription_id} and delivered_at is null`;
 }
 export async function purchased(user: string) {
   const rows = await sql<

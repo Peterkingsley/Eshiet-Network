@@ -24,6 +24,30 @@ strong { color: var(--ink); }
 .form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 20px; background: var(--accent); border: 1px solid var(--accent); border-radius: 12px; color: var(--ink); font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
 .button:hover { background: #ff923d; }
+.button.outline { background: #fff; border-color: #9aa3b2; }
 .wide, .form .button { width: 100%; }
 small { color: var(--muted); }
+.portal-main-action { margin: 18px 0 10px; }
+.portal-code-card { margin-top: 18px; }
+.portal-code-card .form { margin-bottom: 0; }
+.purchase-steps { margin: 0 0 28px; }
+.purchase-steps > span { display: block; margin-bottom: 10px; color: #9d3b00; font-size: 12px; font-weight: 700; }
+.purchase-steps > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.purchase-steps i { height: 5px; border-radius: 4px; background: #e2e5ea; }
+.purchase-steps i.active { background: var(--accent); }
+.portal-plan-list { display: grid; gap: 12px; margin: 28px 0; }
+.portal-plan-list a, .portal-summary { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px; border: 1px solid var(--line); border-radius: 15px; color: var(--ink); text-decoration: none; }
+.portal-plan-list a:hover { border-color: var(--accent); }
+.portal-plan-list span, .portal-summary span { display: grid; gap: 4px; }
+.portal-plan-list strong, .portal-summary strong { font-size: 18px; }
+.portal-plan-list small, .portal-summary small { font-size: 13px; }
+.portal-plan-list b, .portal-summary b { font-size: 18px; white-space: nowrap; }
+.portal-summary { margin: 24px 0 26px; background: #fff4e8; border-color: #ffdfc3; }
+.portal-form-note { margin: -8px 0 0; font-size: 13px; }
+.portal-footnote { margin-top: 24px; font-size: 13px; }
+.portal-receipt { padding: 24px; margin: 26px 0; border: 1px solid #ffdfc3; border-radius: 16px; background: #fff4e8; }
+.portal-receipt small { display: block; margin-bottom: 8px; }
+.portal-coupon { display: block; overflow-wrap: anywhere; font-size: 23px; letter-spacing: .02em; margin-bottom: 18px; }
+.portal-payment-reference { margin-top: 28px; color: var(--muted); font-size: 13px; }
+.portal-payment-reference code { display: block; overflow-wrap: anywhere; margin-top: 10px; }
 @media (max-width: 480px) { .panel { padding: 24px 20px 60px; } .en-brand { margin-bottom: 48px; } }

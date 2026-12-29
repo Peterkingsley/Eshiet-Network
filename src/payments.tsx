@@ -15,6 +15,12 @@ const reference = z.object({ reference: z.string().regex(/^[\w-]{1,100}$/) });
 const guestToken = (ref: string) => `${ref}.${sign(`guest-payment:${ref}`)}`;
 const hasGuestToken = (ref: string, cookie: string | undefined) =>
   !!cookie && matches(cookie, guestToken(ref));
+function PurchaseSteps({ step }: { step: 1 | 2 | 3 }) {
+  return <div className="purchase-steps">
+    <span>Step {step} of 3</span>
+    <div aria-hidden="true">{[1, 2, 3].map((number) => <i key={number} className={number <= step ? "active" : ""} />)}</div>
+  </div>;
+}
 export const ledger = (id: string) =>
   sql<
     { id: string; entry_type: string; amount_minor: string; created_at: Date; source_id: string }[]
@@ -42,14 +48,15 @@ export function registerPaymentRoutes(app: App) {
       const offers = await plans();
       return portalPage(res, <main className="panel auth-panel">
         <Brand />
-        <p className="eyebrow">BUILDING WI-FI</p>
-        <h1>Choose a Wi-Fi pass.</h1>
-        <p>Pay once and get a code you can use or share. No account is needed.</p>
-        <div className="link-list">{offers.map((plan) => <a key={plan.id} href={`/buy/confirm?planId=${plan.id}`}>
-          <strong>{plan.name} · {money(plan.price)}</strong><br />{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"} →
+        <PurchaseSteps step={1} />
+        <h1>Choose a Wi-Fi pass</h1>
+        <p>Select how long you want to stay connected.</p>
+        <div className="portal-plan-list">{offers.map((plan) => <a key={plan.id} href={`/buy/confirm?planId=${plan.id}`}>
+          <span><strong>{plan.name}</strong><small>{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</small></span>
+          <b>{money(plan.price)}</b>
         </a>)}</div>
-        <p>Already have a code? <a href="/wifi">Connect with it</a>.</p>
-        <p><a href="/login">Sign in to use your wallet</a></p>
+        <p className="portal-footnote">Already have a code? <a href="/wifi">Connect with it</a>.</p>
+        <p className="portal-footnote"><a href="/login">Sign in to pay from your wallet</a></p>
       </main>, "Choose a Wi-Fi pass");
     }
     const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
@@ -67,18 +74,18 @@ export function registerPaymentRoutes(app: App) {
     if (!plan) return res.redirect("/buy");
     if (!u) return portalPage(res, <main className="panel auth-panel">
       <Brand />
-      <p className="eyebrow">REVIEW YOUR PASS</p>
-      <h1>{plan.name} unlimited</h1>
-      <p><strong>{money(plan.price)}</strong> · {plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</p>
-      <p>Enter the email where we should send your code. You can use it yourself or share it.</p>
+      <PurchaseSteps step={2} />
+      <h1>Where should we send your code?</h1>
+      <div className="portal-summary"><span><strong>{plan.name} pass</strong><small>{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</small></span><b>{money(plan.price)}</b></div>
       <form method="post" action="/orders/guest" className="form">
         <input type="hidden" name="planId" value={plan.id} />
         <input type="hidden" name="version" value={plan.version} />
         <input type="hidden" name="key" value={randomUUID()} />
-        <label>Email for your code<input name="email" type="email" autoComplete="email" required /></label>
-        <button className="button wide">Pay {money(plan.price)} securely</button>
+        <label>Enter your email address<input name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" required /></label>
+        <p className="portal-form-note">Your code will appear after payment and be sent to this email.</p>
+        <button className="button wide">Continue to payment</button>
       </form>
-      <p><a href={`/buy?planId=${plan.id}`}>Change plan</a> · <a href="/login">Use my wallet</a></p>
+      <p className="portal-footnote"><a href={`/buy?planId=${plan.id}`}>Change plan</a> · <a href="/login">Pay from my wallet</a></p>
     </main>, "Review Wi-Fi pass");
     check(wallet, "Wallet unavailable.", 500);
     return page(
@@ -228,10 +235,36 @@ export function registerPaymentRoutes(app: App) {
               : p.credit
                 ? "Complete your deposit"
                 : "Complete payment";
+    if (guest) {
+      const coupon = success && p.order_id ? await couponForOrder(p.order_id) : null;
+      return portalPage(res, <main className="panel auth-panel">
+        <Brand />
+        {success ? <>
+          <p className="eyebrow">PAYMENT COMPLETE</p>
+          <h1>Your Wi-Fi code is ready</h1>
+          {coupon ? <div className="portal-receipt"><small>Your code</small><strong className="portal-coupon">{coupon.code}</strong><p>Save this code. It connects {coupon.device_limit} device{coupon.device_limit === 1 ? "" : "s"}.{coupon.delivered_at ? " We sent a copy to your email." : " Email delivery is pending."}</p></div> : <p>We’re preparing your code. Check this page again shortly.</p>}
+          <a className="button wide" href={req.cookies.omada_portal ? "/omada/connect" : "/wifi"}>Connect with your code</a>
+        </> : <>
+          <PurchaseSteps step={3} />
+          <h1>{failed || p.review ? "Payment needs attention" : "Complete your payment"}</h1>
+          <div className="portal-summary"><span><strong>{p.plan_snapshot?.name ?? "Wi-Fi pass"}</strong><small>Amount due</small></span><b>{balanceText(Number(p.amount_minor))}</b></div>
+          {failed || p.review ? <>
+            <p>{p.review ? "We’re checking this payment. Please check its status before trying again." : "This payment did not complete. You can choose a pass again."}</p>
+            <a className="button wide" href={p.review ? `/payments/${ref}` : "/buy"}>{p.review ? "Refresh status" : "Try again"}</a>
+          </> : <>
+            <p>Choose a payment method on Kora’s secure checkout. Your code appears here once payment is confirmed.</p>
+            {p.checkout_url ? <a className="button wide" href={p.checkout_url}>Continue to secure payment</a> : <p>Checkout is being prepared. Check the status before starting another payment.</p>}
+            <form method="post" action={`/payments/${ref}/check`} className="form"><button className="button outline wide">I have paid · Check status</button></form>
+            {p.provider === "mock" && <form method="post" action={`/payments/${ref}/simulate`} className="form"><button name="result" value="succeeded" className="button wide">Simulate payment</button></form>}
+          </>}
+          <details className="portal-payment-reference"><summary>Payment reference</summary><code>{ref}</code></details>
+        </>}
+        <p className="portal-footnote"><a href="/buy">Back to Wi-Fi passes</a></p>
+      </main>, title);
+    }
     const [entry] = u && !guest
       ? await sql`select l.id from wallet_ledger_entries l join wallets w on w.id=l.wallet_id where w.user_id=${u.id} and l.source_id=coalesce(${p.wallet_topup_id}::uuid,${p.order_id}::uuid) order by l.created_at desc limit 1`
       : [];
-    const coupon = success && p.order_id ? await couponForOrder(p.order_id) : null;
     return page(
       res,
       <Shell title={title} active="Home" className="funding-page" guest={guest}>
@@ -244,12 +277,11 @@ export function registerPaymentRoutes(app: App) {
             <p>
               {p.credit
                 ? `${balanceText(Number(p.credit))} has been added to your wallet.`
-                : "Your plan and coupon code are ready."}
+                : p.data_request_id ? "Your payment is complete. The coupon belongs to the person who requested it and will be sent to their email." : "Your plan and coupon code are ready."}
             </p>
             <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
-            {guest && coupon && <div className="card"><p>Your Wi-Fi code</p><strong className="amount">{coupon.code}</strong><p>Save this code. Use it on up to {coupon.device_limit} device{coupon.device_limit === 1 ? "" : "s"}.{coupon.delivered_at ? " A copy was sent to your email." : " Email delivery is pending."}</p></div>}
-            <a className="button wide" href={guest ? req.cookies.omada_portal ? "/omada/connect" : "/wifi" : p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
-              {guest ? "Connect this device" : p.credit ? "Done" : "View coupons"}
+            <a className="button wide" href={guest ? req.cookies.omada_portal ? "/omada/connect" : "/wifi" : p.data_request_id ? `/data-requests/${p.data_request_id}/pay` : p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
+              {guest ? "Connect this device" : p.data_request_id ? "View request" : p.credit ? "Done" : "View coupons"}
             </a>
             {entry && (
               <a className="text-link" href={`/transactions/${entry.id}`}>

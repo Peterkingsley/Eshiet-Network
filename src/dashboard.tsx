@@ -8,6 +8,7 @@ import { history, ledger } from "./payments.js";
 import { balanceText, duration, MobileWallet, TransactionRows } from "./product-ui.js";
 import { page, type App } from "./http.js";
 import { date, Details, Empty, Shell, Status } from "./ui.js";
+import { IncomingRequests } from "./data-requests.js";
 
 export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof purchased>> }) {
   return (
@@ -79,9 +80,11 @@ export function dashboardRoutes(app: App) {
       purchased(u.id),
     ]);
     const active = subs.find((s) => s.state === "active");
+    const incomingRequests = await IncomingRequests({ user: u.id, csrf: req.cookies.eshiet_csrf });
     return page(
       res,
       <Shell title="Wallet" active="Home" hideTitle className="dashboard-page">
+        {incomingRequests}
         <div className="dashboard-layout">
           <MobileWallet
             name={u.full_name}

@@ -27,16 +27,26 @@ async function tryDeliver(order: string) {
   }
 }
 async function fulfill(tx: Tx, user: string, order: string, plan: Plan) {
+  const [purchase] = await tx`select data_request_id from orders where id=${order}`;
+  let owner = user;
+  if (purchase?.data_request_id) {
+    const [request] = await tx`select requester_id,status from data_requests where id=${purchase.data_request_id} for update`;
+    check(request?.status === "accepted", "This request has already been fulfilled.", 409);
+    check(await eligible(tx, request.requester_id), "Requester account unavailable.", 409);
+    owner = request.requester_id;
+  }
   const [sub] =
     await tx`with paid as (update orders set status='paid',paid_at=clock_timestamp() where id=${order} and status='pending' returning id,paid_at)
  insert into subscriptions(user_id,order_id,starts_at,expires_at,speed_policy_snapshot)
- select ${user},id,paid_at,paid_at+${plan.days * 24}*interval '1 hour',${tx.json(plan)} from paid returning id`;
+ select ${owner},id,paid_at,paid_at+${plan.days * 24}*interval '1 hour',${tx.json(plan)} from paid returning id`;
   check(sub, "Order already closed.", 409);
   await issue(tx, sub.id, deviceLimit(plan));
+  if (purchase?.data_request_id)
+    await tx`update data_requests set status='fulfilled',fulfilled_order_id=${order},updated_at=now() where id=${purchase.data_request_id}`;
 }
 export type Intent = { key: string } & (
   | { kind: "topup"; amount: number; fee: number }
-  | { kind: "wallet" | "kora"; planId: string; version: number }
+  | { kind: "wallet" | "kora"; planId: string; version: number; requestId?: string }
 );
 export async function checkout(u: AuthUser, input: Intent, guest = false) {
   check(!guest || input.kind === "kora", "Guest checkout requires direct payment.");
@@ -77,13 +87,20 @@ export async function checkout(u: AuthUser, input: Intent, guest = false) {
         check(
           old.plan_id === input.planId &&
             old.payment_method === input.kind &&
-            old.plan_snapshot.version === input.version,
+            old.plan_snapshot.version === input.version &&
+            old.data_request_id === (input.requestId ?? null),
           "Request changed.",
           409,
         );
         return { reference: old.provider_reference };
       }
       check(await eligible(tx, u.id), "Account unavailable.", 409);
+      if (input.requestId) {
+        const [request] = await tx`select recipient_id,plan_id,status from data_requests where id=${input.requestId} for update`;
+        check(request?.recipient_id === u.id && request.plan_id === input.planId && request.status === "accepted", "This data request is unavailable.", 409);
+        const [activeOrder] = await tx`select id from orders where data_request_id=${input.requestId} and status in ('pending','paid') limit 1`;
+        check(!activeOrder, "Payment for this request is already in progress.", 409);
+      }
       const [plan] = await tx<
         Plan[]
       >`select * from plans where id=${input.planId} and active and version=${input.version} for share`;
@@ -91,7 +108,7 @@ export async function checkout(u: AuthUser, input: Intent, guest = false) {
       plan.device_limit = deviceLimit(plan);
       plan.coupon_count = 1;
       total = plan.price;
-      await tx`insert into orders(id,user_id,plan_id,plan_snapshot,amount_minor,payment_method,idempotency_key) values(${id},${u.id},${plan.id},${tx.json(plan)},${total},${input.kind},${key})`;
+      await tx`insert into orders(id,user_id,plan_id,plan_snapshot,amount_minor,payment_method,idempotency_key,data_request_id) values(${id},${u.id},${plan.id},${tx.json(plan)},${total},${input.kind},${key},${input.requestId ?? null})`;
       if (input.kind === "wallet") {
         const w = await lockWallet(tx, u.id);
         check(!w.frozen, "Wallet under review.", 409);
@@ -138,7 +155,7 @@ export async function checkout(u: AuthUser, input: Intent, guest = false) {
 }
 export async function paymentFor(reference: string, user: string) {
   const [p] =
-    await sql`select p.*,t.amount_minor as credit,t.fee_minor,o.plan_snapshot from payments p left join wallet_topups t on p.wallet_topup_id=t.id left join orders o on p.order_id=o.id where p.provider_reference=${reference} and coalesce(t.user_id,o.user_id)=${user}`;
+    await sql`select p.*,t.amount_minor as credit,t.fee_minor,o.plan_snapshot,o.data_request_id from payments p left join wallet_topups t on p.wallet_topup_id=t.id left join orders o on p.order_id=o.id where p.provider_reference=${reference} and coalesce(t.user_id,o.user_id)=${user}`;
   check(p, "Unknown payment.", 404);
   return p;
 }
@@ -147,7 +164,7 @@ export async function reconcile(reference: string, hint?: { amount: number; even
   check(!hint || hint.amount === result.amount, "Payment amount mismatch.");
   await sql.begin(async (tx) => {
     const [p] =
-      await tx`select p.*,coalesce(t.user_id,o.user_id) as owner,t.amount_minor as credit,o.plan_snapshot from payments p left join wallet_topups t on p.wallet_topup_id=t.id left join orders o on p.order_id=o.id where p.provider_reference=${reference} and p.provider=${provider} for update of p`;
+      await tx`select p.*,coalesce(t.user_id,o.user_id) as owner,t.amount_minor as credit,o.plan_snapshot,o.data_request_id from payments p left join wallet_topups t on p.wallet_topup_id=t.id left join orders o on p.order_id=o.id where p.provider_reference=${reference} and p.provider=${provider} for update of p`;
     check(p && Number(p.amount_minor) === result.amount && p.currency === "NGN", "Invalid settlement.");
     const status = result.status;
     await tx`update payments set checked_at=clock_timestamp() where id=${p.id}`;
@@ -157,7 +174,11 @@ export async function reconcile(reference: string, hint?: { amount: number; even
     const inserted =
       await tx`insert into payment_events values(${event},${p.id},${status},default) on conflict do nothing returning event_key`;
     if (!inserted.length) return;
-    const canBuy = await eligible(tx, p.owner);
+    let canBuy = await eligible(tx, p.owner);
+    if (p.data_request_id) {
+      const [request] = await tx`select requester_id,status from data_requests where id=${p.data_request_id} for update`;
+      canBuy = canBuy && request?.status === "accepted" && await eligible(tx, request.requester_id);
+    }
     let review: string | null = null;
     if (p.wallet_topup_id) {
       const w = await lockWallet(tx, p.owner);

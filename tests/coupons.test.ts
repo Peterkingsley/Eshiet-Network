@@ -1,11 +1,39 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { sql, sign } from "../src/core.js";
-import { reconcile } from "../src/billing.js";
+import { plans, sql, sign } from "../src/core.js";
+import { checkout, reconcile } from "../src/billing.js";
 import { devices, reserve, purchased, issue } from "../src/coupons.js";
 import { account, intent } from "./fixtures.js";
 after(() => sql.end());
+test("accepted request gives one coupon to requester after recipient pays", async () => {
+  const requester = await account();
+  const recipient = await account();
+  const plan = (await plans()).find((p) => p.name === "Weekly");
+  assert.ok(plan);
+  const [request] = await sql`insert into data_requests(requester_id,recipient_id,plan_id,status)
+    values(${requester.u.id},${recipient.u.id},${plan.id},'accepted') returning id`;
+  const url = await checkout(recipient.u, {
+    kind: "kora", planId: plan.id, version: plan.version, requestId: request.id, key: randomUUID(),
+  });
+  const reference = url.split("/").pop() ?? "";
+  assert.equal((await purchased(requester.u.id)).length, 0);
+  await assert.rejects(checkout(recipient.u, {
+    kind: "kora", planId: plan.id, version: plan.version, requestId: request.id, key: randomUUID(),
+  }), /already in progress/);
+  await sql`update payments set mock_result='succeeded' where provider_reference=${reference}`;
+  await reconcile(reference);
+  const [issued] = await purchased(requester.u.id);
+  assert.ok(issued.code);
+  assert.equal(issued.device_limit, 2);
+  assert.equal((await purchased(recipient.u.id)).length, 0);
+  const [row] = await sql`select status,fulfilled_order_id from data_requests where id=${request.id}`;
+  assert.equal(row.status, "fulfilled");
+  assert.ok(row.fulfilled_order_id);
+  await assert.rejects(checkout(recipient.u, {
+    kind: "kora", planId: plan.id, version: plan.version, requestId: request.id, key: randomUUID(),
+  }), /unavailable/);
+});
 export async function client(user: string) {
   const [row] =
     await sql`select id as gateway,site_id as site from gateways where mode='online' limit 1`;

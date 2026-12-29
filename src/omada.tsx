@@ -140,22 +140,17 @@ export function omadaRoutes(app: App) {
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <p className="eyebrow">BUILDING WI-FI</p>
-      <h1>Get connected.</h1>
-      <p>Eshiet gives you unlimited internet on this Wi-Fi network for the time you choose. Buy a pass to get a code, or enter a code someone shared with you.</p>
-      <div className="link-list">
-        <a className="button" href="/buy">Get a Wi-Fi pass</a>
-        <a href="#claim">I already have a code ↓</a>
-      </div>
-      <section id="claim" className="card">
-        <h2>Connect with a code</h2>
-        <p>Enter your code on the device you want to connect. No account is needed.</p>
+      <h1>Connect to Wi-Fi.</h1>
+      <p>Choose a pass, or use a code you already have.</p>
+      <a className="button wide portal-main-action" href="/buy">Get a Wi-Fi pass</a>
+      <section id="claim" className="card portal-code-card">
+        <h2>Already have a code?</h2>
         <form action="/omada/claim" method="post" className="form">
-          <label>Wi-Fi code<input name="code" required maxLength={64} autoComplete="off" /></label>
+          <label>Enter your Wi-Fi code<input name="code" required maxLength={64} autoComplete="off" /></label>
           <button className="button" type="submit">Connect this device</button>
         </form>
-        <p>What’s a code? It’s the pass you receive after buying a plan. <a href="/buy">See passes</a>.</p>
       </section>
-      <small>Wi-Fi spot: {context.ssidName}</small>
+      <small>{context.ssidName} Wi-Fi</small>
     </main>, "Connect to Eshiet Wi-Fi");
   });
   app.post("/omada/claim", async (req, res) => {

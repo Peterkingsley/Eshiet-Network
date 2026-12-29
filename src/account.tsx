@@ -1,10 +1,9 @@
 import { z } from "zod";
-import { Bell, LockKeyhole, LogOut, Share2 } from "lucide-react";
+import { Bell, LockKeyhole, LogOut } from "lucide-react";
 import { current, member } from "./access.js";
-import { check, hash, passwordHash, passwordMatches, plans, sql } from "./core.js";
+import { check, hash, passwordHash, passwordMatches, sql } from "./core.js";
 import { page, type App } from "./http.js";
 import { date, Details, Empty, Fields, Shell } from "./ui.js";
-import { money } from "./core.js";
 export function accountRoutes(app: App) {
   app.get("/settings", async (req, res) => {
     const u = await current(req);
@@ -178,57 +177,6 @@ export function accountRoutes(app: App) {
         )}
       </Shell>,
       "Notifications",
-    );
-  });
-  app.get("/request-data", async (req, res) => {
-    const u = await current(req);
-    if (!u) return res.redirect("/login");
-    const offers = await plans();
-    const { plan } = z.object({ plan: z.uuid().optional() }).parse(req.query);
-    const selected = offers.find((p) => p.id === plan);
-    const request = selected
-      ? `Could you gift me an Eshiet Network ${selected.name} unlimited data coupon (${money(selected.price)})? You can choose a plan at /buy and share an unclaimed coupon with me.`
-      : "";
-    return page(
-      res,
-      <Shell title="Request data" active="Home">
-        <p className="page-intro">Ask someone you know to share a data coupon with you.</p>
-        <section className="card">
-          <h2>Choose the plan to request</h2>
-          <form className="form" method="get">
-            <label>
-              Data plan
-              <select name="plan" defaultValue={plan}>
-                {offers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {money(p.price)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="button">Prepare request</button>
-          </form>
-        </section>
-        {selected && (
-          <section className="card">
-            <h2>Your request is ready</h2>
-            <p data-request-text="">{request}</p>
-            <button className="button wide" data-share-request="" type="button">
-              <Share2 aria-hidden size={18} />
-              Share request
-            </button>
-            <p role="status" data-share-status="" />
-          </section>
-        )}
-        <p className="notice">
-          This shares a request message. It does not debit a wallet or claim a coupon. When you receive a
-          coupon, claim it on this device.
-        </p>
-        <a className="text-link" href="/portal">
-          I have a coupon →
-        </a>
-      </Shell>,
-      "Request data",
     );
   });
 }

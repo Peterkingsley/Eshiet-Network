@@ -11,6 +11,7 @@ import { registerPaymentRoutes } from "./payments.js";
 import { comingSoonRoutes } from "./coming-soon.js";
 import { accountRoutes } from "./account.js";
 import { omadaRoutes } from "./omada.js";
+import { dataRequestRoutes } from "./data-requests.js";
 export function buildApp() {
   const root = server();
   root.register(async (app) => {
@@ -24,6 +25,7 @@ export function buildApp() {
     supportRoutes(app);
     comingSoonRoutes(app);
     accountRoutes(app);
+    dataRequestRoutes(app);
     app.get("/health", async () => {
       await sql`select 1 from plans limit 1`;
       return { status: "ok" };
