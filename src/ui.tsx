@@ -33,7 +33,6 @@ export function Shell({
   title,
   active,
   hideTitle = false,
-  hideEyebrow = false,
   className,
   guest = false,
 }: {
@@ -41,7 +40,6 @@ export function Shell({
   title: string;
   active?: string;
   hideTitle?: boolean;
-  hideEyebrow?: boolean;
   className?: string;
   guest?: boolean;
 }) {
@@ -83,7 +81,6 @@ export function Shell({
               <ArrowLeft aria-hidden size={20} />
             </a>
             <div>
-              {!hideEyebrow && <p className="eyebrow">ESHIET NETWORK</p>}
               <h1>{title}</h1>
             </div>
             {!guest && <a className="icon-button" href="/settings" aria-label="Account settings">

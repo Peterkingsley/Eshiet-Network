@@ -549,7 +549,7 @@ function ProfileExact({ user, csrf, consented }: { user: AuthUser; csrf: string;
 }
 function profileShell(content: ReactNode) {
   return (
-    <Shell title="Profile" active="Profile" hideEyebrow>
+    <Shell title="Profile" active="Profile">
       {content}
     </Shell>
   );

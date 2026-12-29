@@ -139,7 +139,6 @@ export function omadaRoutes(app: App) {
     }
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
-      <p className="eyebrow">ESHIET NETWORK WI-FI</p>
       <h1>Connect to Wi-Fi.</h1>
       <p>Choose a pass, or use a code you already have.</p>
       <a className="button wide portal-main-action" href="/buy">Get a Wi-Fi pass</a>
