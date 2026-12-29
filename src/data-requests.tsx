@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { current, verified } from "./access.js";
 import { checkout, walletFor } from "./billing.js";
@@ -103,8 +102,8 @@ export function dataRequestRoutes(app: App) {
         : r.order_status === "pending" && r.payment_reference ? <a className="button" href={`/payments/${r.payment_reference}`}>Continue payment</a>
         : r.order_status === "pending" ? <p className="notice">Payment is being prepared. Please refresh shortly.</p>
         : <div className="request-actions">
-          <form method="post" action={`/data-requests/${r.id}/pay`}><Fields csrf={req.cookies.eshiet_csrf} /><input type="hidden" name="method" value="wallet" /><input type="hidden" name="key" value={randomUUID()} /><button className="button" disabled={wallet.frozen || wallet.balance < r.price}>Pay {money(r.price)} from wallet</button></form>
-          <form method="post" action={`/data-requests/${r.id}/pay`}><Fields csrf={req.cookies.eshiet_csrf} /><input type="hidden" name="method" value="kora" /><input type="hidden" name="key" value={randomUUID()} /><button className="button outline">Pay by card or bank</button></form>
+          <form method="post" action={`/data-requests/${r.id}/pay`}><Fields csrf={req.cookies.eshiet_csrf} /><input type="hidden" name="method" value="wallet" /><button className="button" disabled={wallet.frozen || wallet.balance < r.price}>Pay {money(r.price)} from wallet</button></form>
+          <form method="post" action={`/data-requests/${r.id}/pay`}><Fields csrf={req.cookies.eshiet_csrf} /><input type="hidden" name="method" value="kora" /><button className="button outline">Pay by card or bank</button></form>
         </div>}
       <p className="muted">Wallet balance: {money(wallet.balance)}</p>
     </Shell>, "Pay for data request");
