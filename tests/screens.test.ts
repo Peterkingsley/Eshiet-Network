@@ -91,7 +91,8 @@ test("purchase success, subscription, coupons and history use owned records", as
   assert.match(purchases.body, /Unlimited data bundle/);
   assert.doesNotMatch(purchases.body, /Deposit received/);
   const marketplace = await app.inject({ url: "/marketplace", headers: a.headers });
-  assert.match(marketplace.body, /Coming soon/);
+  assert.match(marketplace.body, /Explore products/);
+  assert.match(marketplace.body, /Sample listings/);
   assert.doesNotMatch(marketplace.body, /checkout|Add to cart/i);
 });
 test("support tickets are private and password change revokes other sessions", async () => {
