@@ -133,6 +133,21 @@
 .receipt-page .wrap {
   max-width: 820px;
 }
+.purchase-payment-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+.purchase-payment-actions form,
+.purchase-payment-actions p {
+  margin: 0;
+}
+.purchase-payment-actions .button {
+  min-height: 54px;
+}
+.purchase-review-page .dock {
+  display: none;
+}
 .plan-options {
   display: grid;
   gap: 14px;

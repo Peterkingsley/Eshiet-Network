@@ -48,7 +48,7 @@ export function PlanChooser({
                   <span>
                     <strong>{plan.name}</strong>
                     <small>
-                      {duration(plan.days)} · Up to {plan.mbps} Mbps · {deviceLimit(plan)} device
+                      {duration(plan.days)} · {deviceLimit(plan)} device
                       {deviceLimit(plan) === 1 ? "" : "s"}
                     </small>
                   </span>
@@ -89,14 +89,14 @@ export function PurchaseReview({
 }) {
   const remaining = wallet.balance - plan.price;
   return (
-    <Shell title="Confirm purchase" active="Home" className="purchase-page">
+    <Shell title="Confirm purchase" active="Home" className="purchase-page purchase-review-page">
       <p className="page-intro">Review your Wi-Fi pass and choose how to pay.</p>
       <article className="plan-summary">
         <InfinityIcon aria-hidden size={32} />
         <h2>{plan.name} unlimited</h2>
         <strong className="amount">{money(plan.price)}</strong>
         <p>
-          Up to {plan.mbps} Mbps · {duration(plan.days)} · One coupon for {deviceLimit(plan)} device
+          {duration(plan.days)} · One coupon for {deviceLimit(plan)} device
           {deviceLimit(plan) === 1 ? "" : "s"}
         </p>
       </article>
@@ -110,40 +110,42 @@ export function PurchaseReview({
         ]}
       />
       <p className="notice">
-        Your plan starts when payment is verified. You receive one coupon code. Claim the same code on
-        each device you want to connect, up to your plan's device limit.
+        Your pass starts after payment. We'll give you one code to connect
+        {deviceLimit(plan) === 1 ? " your device." : " up to two devices."}
       </p>
-      {wallet.frozen ? (
-        <p role="status">
-          Your wallet is under review. <a href="/support">Contact support</a>.
-        </p>
-      ) : remaining < 0 ? (
-        <div role="status">
-          <p>Pay directly below, or add {money(-remaining)} to use your wallet.</p>
-          <a className="button" href="/wallet">
-            Fund wallet
-          </a>
-        </div>
-      ) : (
-        <form method="post" action="/orders/wallet">
-          <Fields csrf={csrf} />
-          <input type="hidden" name="planId" value={plan.id} />
-          <input type="hidden" name="version" value={plan.version} />
-          <button className="button wide" type="submit">
-            Pay with wallet
-          </button>
-        </form>
-      )}
-      {!wallet.frozen && (
-        <form method="post" action="/orders/kora">
-          <Fields csrf={csrf} />
-          <input type="hidden" name="planId" value={plan.id} />
-          <input type="hidden" name="version" value={plan.version} />
-          <button className="button wide" type="submit">
-            Pay {money(plan.price)} via checkout
-          </button>
-        </form>
-      )}
+      <div className="purchase-payment-actions">
+        {wallet.frozen ? (
+          <p role="status">
+            Your wallet is under review. <a href="/support">Contact support</a>.
+          </p>
+        ) : remaining < 0 ? (
+          <div role="status">
+            <p>Pay directly below, or add {money(-remaining)} to use your wallet.</p>
+            <a className="button" href="/wallet">
+              Fund wallet
+            </a>
+          </div>
+        ) : (
+          <form method="post" action="/orders/wallet">
+            <Fields csrf={csrf} />
+            <input type="hidden" name="planId" value={plan.id} />
+            <input type="hidden" name="version" value={plan.version} />
+            <button className="button wide" type="submit">
+              Pay {money(plan.price)} from wallet
+            </button>
+          </form>
+        )}
+        {!wallet.frozen && (
+          <form method="post" action="/orders/kora">
+            <Fields csrf={csrf} />
+            <input type="hidden" name="planId" value={plan.id} />
+            <input type="hidden" name="version" value={plan.version} />
+            <button className="button outline wide" type="submit">
+              Continue to secure checkout
+            </button>
+          </form>
+        )}
+      </div>
       <a className="text-link" href={`/buy?planId=${plan.id}`}>
         Change plan
       </a>

@@ -22,7 +22,7 @@ export function supportRoutes(app: App) {
         <h1>Service terms and privacy</h1>
         <p>Demo only. Use fictional information. No real charges, coverage or internet access.</p>
         <p>
-          Unlimited data is subject to capacity. Devices share the plan speed. The clock starts when
+          Unlimited data is subject to capacity. Performance may vary by location. The clock starts when
           payment is verified. No transfers after a claim. Renew after expiry.
         </p>
         <p>

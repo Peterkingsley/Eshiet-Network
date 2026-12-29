@@ -465,7 +465,6 @@ export function dashboardRoutes(app: App) {
             ["Started", date(s.starts_at)],
             ["Expires", date(s.expires_at)],
             ["Device limit", deviceLimit(s.plan)],
-            ["Shared speed", `${s.plan.mbps} Mbps`],
           ]}
         />
         {s.state === "active" ? (
@@ -504,7 +503,6 @@ export function dashboardRoutes(app: App) {
             ["Duration", duration(p.days)],
             ["Coupon codes", 1],
             ["Device limit", deviceLimit(p)],
-            ["Shared speed", `${p.mbps} Mbps`],
             ["Starts", "When payment is verified"],
           ]}
         />

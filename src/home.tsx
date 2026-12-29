@@ -12,7 +12,7 @@ const faqs = [
   ],
   [
     "What speed can I expect?",
-    "The plan speed is shared by connected devices. Signal strength and the number of people using a hotspot affect actual speeds. We haven’t published measured speeds or a fair-use threshold. Ask support about your site before relying on it for live classes or video calls.",
+    "Speeds can vary with signal strength and how busy the Wi-Fi spot is. Ask support about your location before relying on it for live classes or video calls.",
   ],
   [
     "How do I fund my wallet?",
@@ -186,7 +186,7 @@ export function Home({
               <ul>
                 <li>
                   <Check size={16} aria-hidden />
-                  Unlimited data · up to {plan.mbps} Mbps
+                  Fast, unlimited Wi-Fi
                 </li>
                 <li>
                   <Check size={16} aria-hidden />
