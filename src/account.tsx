@@ -154,7 +154,7 @@ export function accountRoutes(app: App) {
       await sql`select 'payment' as kind,p.provider_reference as reference,p.status,p.created_at from payments p left join orders o on o.id=p.order_id left join wallet_topups t on t.id=p.wallet_topup_id where coalesce(o.user_id,t.user_id)=${u.id} union all select 'support',id::text,case when closed_at is null then 'open' else 'replied' end,coalesce(closed_at,created_at) from support_requests where user_id=${u.id} order by created_at desc limit 50`;
     return page(
       res,
-      <Shell title="Notifications" active="Home">
+      <Shell title="Notifications" active="Home" hideEyebrow>
         {events.length ? (
           events.map((e) => (
             <a

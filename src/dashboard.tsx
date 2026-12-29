@@ -419,7 +419,7 @@ export function dashboardRoutes(app: App) {
     const subs = await subscriptions(u.id);
     return page(
       res,
-      <Shell title="My subscriptions" active="Order">
+      <Shell title="My subscriptions" active="Home">
         <p className="page-intro">Your plans, validity and connection details.</p>
         {subs.length ? (
           subs.map((s) => (
@@ -449,7 +449,7 @@ export function dashboardRoutes(app: App) {
     check(s, "Subscription not found.", 404);
     return page(
       res,
-      <Shell title="Subscription details" active="Order">
+      <Shell title="Subscription details" active="Home">
         <section className="plan-summary">
           <Wifi aria-hidden size={36} />
           <h2>{s.plan.name} unlimited</h2>
@@ -524,32 +524,12 @@ export function dashboardRoutes(app: App) {
   app.get("/orders", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
-    const orders =
-      await sql`select id,plan_snapshot,status,amount_minor,created_at from orders where user_id=${u.id} order by created_at desc`;
     return page(
       res,
-      <Shell title="Your orders" active="Order">
-        <p className="page-intro">All your unlimited data purchases.</p>
-        <div className="link-list">
-          <a href="/subscriptions">Manage subscriptions →</a>
-          <a href="/coupons">Coupon history →</a>
-        </div>
-        {orders.length ? (
-          orders.map((o) => (
-            <a className="card row-link" key={o.id} href={`/orders/${o.id}`}>
-              <span>
-                <strong>{o.plan_snapshot.name} unlimited</strong>
-                <small>{date(o.created_at)}</small>
-              </span>
-              <Status value={o.status} />
-              <b>{money(Number(o.amount_minor))}</b>
-            </a>
-          ))
-        ) : (
-          <Empty title="No orders yet" href="/buy" action="Browse plans">
-            Your purchased plans will appear here. Marketplace is coming soon.
-          </Empty>
-        )}
+      <Shell title="Orders" active="Order">
+        <Empty title="Orders are coming soon">
+          Your marketplace purchases will appear here when shopping launches.
+        </Empty>
       </Shell>,
       "Orders",
     );
@@ -565,7 +545,7 @@ export function dashboardRoutes(app: App) {
     const [p] = await sql`select provider_reference from payments where order_id=${id}`;
     return page(
       res,
-      <Shell title={o.status === "paid" ? "Purchase successful" : "Order details"} active="Order">
+      <Shell title={o.status === "paid" ? "Purchase successful" : "Order details"} active="Home">
         <section className="plan-summary">
           {o.status === "paid" ? (
             <span className="success-icon">

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CheckCircle2 } from "lucide-react";
 import { current, verified } from "./access.js";
 import { checkout, walletFor } from "./billing.js";
 import { check, money, normalizeEmail, plans, sql } from "./core.js";
@@ -39,14 +40,29 @@ export async function IncomingRequests({ user, csrf }: { user: string; csrf: str
   </section>;
 }
 
+function sentStatus(status: string) {
+  if (status === "fulfilled") return "Paid · coupon issued";
+  if (status === "ignored") return "Ignored";
+  if (status === "accepted") return "Accepted · awaiting payment";
+  return "Awaiting response";
+}
+
 export function dataRequestRoutes(app: App) {
   app.get("/request-data", async (req, res) => {
     const u = await current(req);
     if (!u) return res.redirect("/login");
     const [offers, rows] = await Promise.all([plans(), requestRows(u.id)]);
     const sent = rows.filter((r) => r.requester_id === u.id);
+    const sentId = (req.query as { sent?: unknown }).sent;
+    const justSent = sent.find((r) => r.id === sentId);
     return page(res, <Shell title="Request data" active="Home">
-      <p className="page-intro">Choose a pass and ask another Eshiet member to pay for it. Your coupon will be sent to your email after payment.</p>
+      {justSent ? <section className="card request-success" role="status">
+        <CheckCircle2 aria-hidden size={32} />
+        <h2>Request sent successfully</h2>
+        <p>{justSent.recipient_name} can now accept or ignore your {justSent.plan_name} request.</p>
+        <a className="button" href="#sent-requests">Track request</a>
+        <a href="/request-data">Send another request</a>
+      </section> : <><p className="page-intro">Choose a pass and ask another Eshiet member to pay for it. Your coupon will be sent to your email after payment.</p>
       <section className="card"><h2>New request</h2>
         <form method="post" action="/request-data" className="form">
           <Fields csrf={req.cookies.eshiet_csrf} />
@@ -54,11 +70,11 @@ export function dataRequestRoutes(app: App) {
           <label>Recipient's email<input name="email" type="email" autoComplete="email" placeholder="friend@example.com" required /></label>
           <button className="button">Send request</button>
         </form>
-      </section>
-      <section className="card"><h2>Requests you sent</h2>
+      </section></>}
+      <section className="card" id="sent-requests"><header className="section-heading"><h2>Requests you sent</h2><a href="/request-data#sent-requests">Refresh statuses</a></header>
         {sent.length ? sent.map((r) => <div className="request-item" key={r.id}>
           <div><strong>{r.plan_name} · {money(r.price)}</strong><p>To {r.recipient_name} · {date(r.created_at)}</p></div>
-          <span className="request-status">{r.status === "fulfilled" ? "Coupon sent to your email" : r.status === "ignored" ? "Ignored" : r.status === "accepted" ? "Waiting for payment" : "Waiting for response"}</span>
+          <span className="request-status" data-state={r.status}>{sentStatus(r.status)}</span>
         </div>) : <Empty title="No requests yet">Your requests will appear here.</Empty>}
       </section>
     </Shell>, "Request data");
@@ -74,8 +90,8 @@ export function dataRequestRoutes(app: App) {
     ]);
     check(recipient[0]?.status === "active" && recipient[0]?.email_verified_at, "That email must belong to an active Eshiet member.", 404);
     check(plan[0], "This plan is unavailable.", 404);
-    await sql`insert into data_requests(requester_id,recipient_id,plan_id) values(${u.id},${recipient[0].id},${data.planId})`;
-    return res.redirect("/request-data", 303);
+    const [created] = await sql`insert into data_requests(requester_id,recipient_id,plan_id) values(${u.id},${recipient[0].id},${data.planId}) returning id`;
+    return res.redirect(`/request-data?sent=${created.id}`, 303);
   });
   app.post("/data-requests/:id/:decision", async (req, res) => {
     const u = await verified(req);

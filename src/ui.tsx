@@ -25,14 +25,15 @@ export function Fields({ csrf }: { csrf: string | undefined }) {
 const links = [
   ["Home", "/dashboard", House],
   ["Marketplace", "/marketplace", Store],
-  ["Profile", "/profile", UserRound],
   ["Order", "/orders", ShoppingBag],
+  ["Profile", "/profile", UserRound],
 ] as const;
 export function Shell({
   children,
   title,
   active,
   hideTitle = false,
+  hideEyebrow = false,
   className,
   guest = false,
 }: {
@@ -40,6 +41,7 @@ export function Shell({
   title: string;
   active?: string;
   hideTitle?: boolean;
+  hideEyebrow?: boolean;
   className?: string;
   guest?: boolean;
 }) {
@@ -81,7 +83,7 @@ export function Shell({
               <ArrowLeft aria-hidden size={20} />
             </a>
             <div>
-              <p className="eyebrow">ESHIET NETWORK</p>
+              {!hideEyebrow && <p className="eyebrow">ESHIET NETWORK</p>}
               <h1>{title}</h1>
             </div>
             {!guest && <a className="icon-button" href="/settings" aria-label="Account settings">
