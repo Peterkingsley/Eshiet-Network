@@ -115,7 +115,7 @@ export function omadaRoutes(app: App) {
       <Brand />
       <p className="eyebrow">CONNECT TO ESHIET WI-FI</p>
       <h1>Have a Wi-Fi code?</h1>
-      <p>Join Building Wi-Fi on the device you want to connect. The connection page will open so you can enter your code. You don’t need to sign in.</p>
+      <p>Join Eshiet Network Wi-Fi on the device you want to connect. The connection page will open so you can enter your code. You don’t need to sign in.</p>
       <p>Need a code? <a href="/buy">Choose a Wi-Fi pass</a>. You can buy it for yourself or share it with someone else.</p>
     </main>, "Connect to Wi-Fi");
   });
@@ -124,7 +124,7 @@ export function omadaRoutes(app: App) {
     let context: PortalContext;
     if (params.clientMac !== undefined) {
       const parsed = arrival.parse(params);
-      check(parsed.ssidName === "Building" && normalizeMac(parsed.apMac) === "10:5A:95:52:0E:52", "Unknown Wi-Fi spot.", 403);
+      check(parsed.ssidName === "Eshiet Network" && normalizeMac(parsed.apMac) === "10:5A:95:52:0E:52", "Unknown Wi-Fi spot.", 403);
       const timestamp = omadaTimestampMillis(parsed.t);
       const ageMs = Date.now() - timestamp;
       if (Math.abs(ageMs) >= 600_000)
@@ -139,7 +139,7 @@ export function omadaRoutes(app: App) {
     }
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
-      <p className="eyebrow">BUILDING WI-FI</p>
+      <p className="eyebrow">ESHIET NETWORK WI-FI</p>
       <h1>Connect to Wi-Fi.</h1>
       <p>Choose a pass, or use a code you already have.</p>
       <a className="button wide portal-main-action" href="/buy">Get a Wi-Fi pass</a>

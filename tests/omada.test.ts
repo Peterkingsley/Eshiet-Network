@@ -26,7 +26,7 @@ test("Omada redirects to Eshiet and grants only the purchased device", async () 
   assert.ok(coupon.code);
 
   const arrival = (mac: string, t = String(Date.now())) => `/omada/connect?${new URLSearchParams({
-    clientMac: mac, apMac: "10:5A:95:52:0E:52", ssidName: "Building",
+    clientMac: mac, apMac: "10:5A:95:52:0E:52", ssidName: "Eshiet Network",
     radioId: "0", site: "Ecosystem One", t,
   })}`;
   for (const t of [String(Math.floor(Date.now() / 1000)), String(Date.now() * 1000)]) {
@@ -57,7 +57,7 @@ test("Omada redirects to Eshiet and grants only the purchased device", async () 
     assert.equal(controllerCalls.length, 2);
     assert.match(controllerCalls[1].path, /\/extPortal\/auth$/);
     assert.equal(controllerCalls[1].body.clientMac, "AA:BB:CC:DD:EE:01");
-    assert.equal(controllerCalls[1].body.ssidName, "Building");
+    assert.equal(controllerCalls[1].body.ssidName, "Eshiet Network");
     assert.equal(controllerCalls[1].body.site, "Ecosystem One");
     const [redemption] = await sql`select state from coupon_redemptions where coupon_id=${coupon.id}`;
     assert.equal(redemption.state, "authorized");

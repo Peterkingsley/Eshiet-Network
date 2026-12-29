@@ -41,6 +41,6 @@ export const sendCoupon = (to: string, plan: string, code: string, devices: numb
     subject: `Your Eshiet ${plan} Wi-Fi code`,
     html: emailLayout(
       "Your Wi-Fi code is ready.",
-      `<h1>Your Wi-Fi pass is ready</h1><p>${escapeHtml(plan)} unlimited · ${devices} device${devices === 1 ? "" : "s"}</p><p>Join Building Wi-Fi and choose “I have a code.” Enter this code on each device you want to connect:</p><p style="font-size:24px;font-weight:700;letter-spacing:2px">${escapeHtml(code)}</p><p>You can share this code with someone else. It expires according to the plan purchased.</p><p><a href="${config.ORIGIN}/wifi">How to connect</a></p>`,
+      `<h1>Your Wi-Fi pass is ready</h1><p>${escapeHtml(plan)} unlimited · ${devices} device${devices === 1 ? "" : "s"}</p><p>Join Eshiet Network Wi-Fi and choose “I have a code.” Enter this code on each device you want to connect:</p><p style="font-size:24px;font-weight:700;letter-spacing:2px">${escapeHtml(code)}</p><p>You can share this code with someone else. It expires according to the plan purchased.</p><p><a href="${config.ORIGIN}/wifi">How to connect</a></p>`,
     ),
   });
