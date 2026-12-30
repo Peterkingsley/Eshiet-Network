@@ -256,52 +256,42 @@ export function dashboardRoutes(app: App) {
             ? "Simulated payment"
             : (payment?.provider ?? "Wallet adjustment"),
       ],
-      ["Date", date(entry.created_at)],
-      ["Amount", balanceText(amount)],
-      ["Fee", payment ? balanceText(Number(payment.fee_minor ?? 0)) : "No wallet transaction fee"],
-      [credit ? "Total credited" : "Total debit", balanceText(amount)],
     ];
+    if (payment && Number(payment.fee_minor ?? 0) > 0)
+      receiptRows.push(["Fee", balanceText(Number(payment.fee_minor))]);
     if (payment) receiptRows.push(["Total paid", balanceText(Number(payment.total))]);
     return page(
       res,
       <Shell title="Transaction details" active="Home" className="receipt-page">
         <section className="receipt-hero">
-          <span className="status">{credit ? "↓ Credit" : "↑ Debit"}</span>
+          <div className="receipt-hero-top">
+            <span className="status">{credit ? "↓ Credit" : "↑ Debit"}</span>
+            <Status
+              value={
+                payment?.review
+                  ? "under_review"
+                  : payment?.status === "reversed"
+                    ? "reversed"
+                    : "completed"
+              }
+            />
+          </div>
           <strong className="amount">{balanceText(amount)}</strong>
-          <Status
-            value={
-              payment?.review
-                ? "under_review"
-                : payment?.status === "reversed"
-                  ? "reversed"
-                  : "completed"
-            }
-          />
           <p>{date(entry.created_at)}</p>
         </section>
-        <section className="card">
-          <ol className="payment-progress">
-            {[
-              "Initiated",
-              "Processed",
-              entry.entry_type === "topup_credit"
-                ? "Wallet credited"
-                : entry.entry_type === "purchase_debit"
-                  ? "Plan purchased"
-                  : "Wallet adjusted",
-            ].map((label) => (
-              <li key={label}>
-                <span>
-                  <Check aria-hidden size={18} />
-                </span>
-                {label}
-              </li>
-            ))}
-          </ol>
+        <section className="card receipt-details">
+          <div className="summary-grid">
+            <div>
+              <span>Balance before</span>
+              <strong>{balanceText(Number(entry.balance_after) - Number(entry.amount_minor))}</strong>
+            </div>
+            <div>
+              <span>Balance after</span>
+              <strong>{balanceText(Number(entry.balance_after))}</strong>
+            </div>
+          </div>
+          <Details rows={receiptRows} />
         </section>
-        <a className="notice row-link" href="/support">
-          Need help with this transaction? <span>→</span>
-        </a>
         <div className="receipt-actions">
           <button type="button" data-share-receipt="">
             <Share2 aria-hidden />
@@ -316,19 +306,7 @@ export function dashboardRoutes(app: App) {
             {credit ? "Fund again" : "View plans"}
           </a>
         </div>
-        <section className="card">
-          <div className="summary-grid">
-            <div>
-              <span>Balance before</span>
-              <strong>{balanceText(Number(entry.balance_after) - Number(entry.amount_minor))}</strong>
-            </div>
-            <div>
-              <span>Balance after</span>
-              <strong>{balanceText(Number(entry.balance_after))}</strong>
-            </div>
-          </div>
-          <Details rows={receiptRows} />
-        </section>
+        <a className="receipt-help" href="/support">Need help with this transaction? →</a>
         <a className="button wide" href="/history">
           Back to history
         </a>
