@@ -4,7 +4,7 @@ import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
 import { check, money, plans, sql, deviceLimit } from "./core.js";
-import { history, ledger } from "./payments.js";
+import { ledger } from "./payments.js";
 import { balanceText, duration, MobileWallet, TransactionRows } from "./product-ui.js";
 import { page, type App } from "./http.js";
 import { date, Details, Empty, Shell, Status } from "./ui.js";
@@ -146,7 +146,7 @@ export function dashboardRoutes(app: App) {
         q: z.string().trim().max(100).default(""),
       })
       .parse(req.query);
-    const [entries, payments] = await Promise.all([ledger(u.id), history(u.id)]);
+    const entries = await ledger(u.id);
     const filtered = entries.filter(
       (e) =>
         (query.type === "all" ||
@@ -210,27 +210,6 @@ export function dashboardRoutes(app: App) {
           <Empty title="No transactions found" href="/history" action="Clear filters">
             Your matching transactions will appear here.
           </Empty>
-        )}
-        {query.type === "all" && payments.some((p) => p.status !== "succeeded") && (
-          <section>
-            <h2>Payment updates</h2>
-            {payments
-              .filter((p) => p.status !== "succeeded")
-              .map((p) => (
-                <a
-                  className="card row-link"
-                  key={p.provider_reference}
-                  href={`/payments/${p.provider_reference}`}
-                >
-                  <span>
-                    {p.label}
-                    <small>{date(p.created_at)}</small>
-                  </span>
-                  <Status value={p.status} />
-                  <b>{money(Number(p.amount_minor))}</b>
-                </a>
-              ))}
-          </section>
         )}
       </Shell>,
       "Transaction history",
