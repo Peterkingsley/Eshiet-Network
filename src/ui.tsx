@@ -4,9 +4,7 @@ import type { ReactNode } from "react";
 import {
   ArrowLeft,
   House,
-  Store,
   UserRound,
-  ShoppingBag,
   Headset,
   Wifi,
   Ticket,
@@ -24,8 +22,6 @@ export function Fields({ csrf }: { csrf: string | undefined }) {
 }
 const links = [
   ["Home", "/dashboard", House],
-  ["Marketplace", "/marketplace", Store],
-  ["Order", "/orders", ShoppingBag],
   ["Profile", "/profile", UserRound],
 ] as const;
 export function Shell({
@@ -35,6 +31,7 @@ export function Shell({
   hideTitle = false,
   className,
   guest = false,
+  hideNavigation = false,
 }: {
   children: ReactNode;
   title: string;
@@ -42,10 +39,11 @@ export function Shell({
   hideTitle?: boolean;
   className?: string;
   guest?: boolean;
+  hideNavigation?: boolean;
 }) {
   return (
-    <main className={`${className ? `account ${className}` : "account"}${guest ? " guest-account" : ""}`}>
-      {!guest && <aside className="sidebar">
+    <main className={`${className ? `account ${className}` : "account"}${guest ? " guest-account" : ""}${hideNavigation ? " no-navigation" : ""}`}>
+      {!guest && !hideNavigation && <aside className="sidebar">
         <Brand href="/dashboard" />
         <p className="eyebrow">YOUR EVERYDAY CONNECTION</p>
         <nav aria-label="Desktop account">
@@ -89,14 +87,6 @@ export function Shell({
           </header>
         )}
         {children}
-        {!guest && <nav className="dock" aria-label="Account">
-          {links.map(([label, url, Icon]) => (
-            <a href={url} key={label} aria-current={label === active ? "page" : undefined}>
-              <Icon aria-hidden size={20} />
-              {label}
-            </a>
-          ))}
-        </nav>}
       </div>
     </main>
   );

@@ -51,14 +51,14 @@
 .account.guest-account {
   padding-left: 0;
 }
+.account.no-navigation {
+  padding-left: 0;
+}
 .guest-account .wrap {
   max-width: 680px;
 }
 .guest-account .page-heading > .icon-button:first-child {
   display: inline-grid;
-}
-.dock {
-  display: none;
 }
 .page-heading {
   display: flex;
@@ -681,7 +681,7 @@ td {
     padding: 0;
   }
   .wrap {
-    padding: 28px 22px 124px;
+    padding: 28px 22px 48px;
     max-width: 680px;
   }
   .page-heading {
@@ -703,43 +703,6 @@ td {
   .page-intro {
     font-size: 13px;
     margin-bottom: 28px;
-  }
-  .dock {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    position: fixed;
-    bottom: max(16px, env(safe-area-inset-bottom));
-    left: 50%;
-    transform: translateX(-50%);
-    width: calc(100% - 40px);
-    max-width: 440px;
-    padding: 12px 8px;
-    border: 1px solid #e2e5ea;
-    border-radius: 22px;
-    background: var(--white);
-    gap: 0;
-    z-index: 30;
-    box-shadow: 0 8px 28px #10182814;
-  }
-  .dock a {
-    display: flex !important;
-    flex-direction: column;
-    gap: 6px;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    font-size: 9px;
-    font-weight: 650;
-    color: #596579;
-    padding: 0 2px;
-    white-space: normal;
-  }
-  .dock a svg {
-    width: 19px;
-    height: 19px;
-  }
-  .dock a[aria-current="page"] {
-    color: #9d3b00;
   }
   .card,
   .account article,
@@ -863,7 +826,6 @@ td {
     color: #101828 !important;
   }
   .sidebar,
-  .dock,
   .page-heading > a,
   .receipt-actions,
   .button,

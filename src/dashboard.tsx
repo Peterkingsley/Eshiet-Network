@@ -83,7 +83,7 @@ export function dashboardRoutes(app: App) {
     const incomingRequests = await IncomingRequests({ user: u.id, csrf: req.cookies.eshiet_csrf });
     return page(
       res,
-      <Shell title="Wallet" active="Home" hideTitle className="dashboard-page">
+      <Shell title="Wallet" active="Home" hideTitle hideNavigation className="dashboard-page">
         {incomingRequests}
         <div className="dashboard-layout">
           <MobileWallet

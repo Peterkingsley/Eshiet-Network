@@ -145,9 +145,6 @@
 .purchase-payment-actions .button {
   min-height: 54px;
 }
-.purchase-review-page .dock {
-  display: none;
-}
 .plan-options {
   display: grid;
   gap: 14px;

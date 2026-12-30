@@ -227,7 +227,7 @@ export function MobileWallet({
   return (
     <section className="wallet-overview" aria-label="Eshiet Network wallet">
       <header className="wallet-header">
-        <a className="wallet-person" href="/profile">
+        <a className="wallet-person" href="/profile" aria-label="Open profile">
           <span className="avatar">{name.trim().slice(0, 1).toUpperCase()}</span>
           <span>
             <small>Welcome back,</small>
