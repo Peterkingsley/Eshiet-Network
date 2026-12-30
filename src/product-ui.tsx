@@ -60,18 +60,10 @@ export function PlanChooser({
           <button className="button" type="submit">
             Continue with {selected.name}
           </button>
-          <p className="muted center">You can change your plan before payment.</p>
         </form>
       ) : (
         <p>No plans are available right now.</p>
       )}
-      <div className="link-list">
-        {offers.map((plan) => (
-          <a href={`/plans/${plan.id}`} key={plan.id}>
-            {plan.name} plan details →
-          </a>
-        ))}
-      </div>
       <a className="text-link" href="/dashboard">
         Back to wallet
       </a>
