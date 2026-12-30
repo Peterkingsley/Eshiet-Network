@@ -25,21 +25,24 @@
 .wallet-person strong {
   display: block;
   font-size: 16px;
+  font-weight: 600;
 }
 .balance-card {
-  background: var(--orange);
+  background: var(--cream);
+  border: 1px solid #f1dfcb;
   border-radius: 26px;
   padding: 28px;
   margin-bottom: 28px;
 }
 .balance-card > span {
-  color: #101828;
+  color: var(--muted);
   font-size: 12px;
 }
 .balance-card h1 {
-  font-size: clamp(32px, 3.5vw, 48px);
-  margin: 4px 0 42px;
-  letter-spacing: -0.055em;
+  font-size: clamp(30px, 3.5vw, 42px);
+  font-weight: 650;
+  margin: 4px 0 32px;
+  letter-spacing: -0.04em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -64,17 +67,18 @@
   align-items: center;
   gap: 9px;
   font-size: 11px;
-  font-weight: 650;
-  color: #fff;
+  font-weight: 550;
+  color: var(--navy);
 }
 .balance-actions > a > span {
   display: grid;
   place-items: center;
   width: 46px;
   height: 46px;
-  background: #101828;
+  background: #fff;
+  border: 1px solid #ead8c5;
   border-radius: 14px;
-  color: #fff;
+  color: var(--navy);
 }
 .balance-actions > a:hover {
   text-decoration: none;
@@ -83,7 +87,21 @@
   color: var(--accent);
 }
 .wallet-transactions .section-heading h2 {
-  font-size: 18px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.wallet-transactions .transaction-list li {
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.wallet-transactions .transaction-icon.lime {
+  background: var(--cream);
+}
+.wallet-transactions .transaction-copy strong {
+  font-weight: 550;
+}
+.wallet-transactions .transaction-list li > a > strong {
+  font-weight: 600;
 }
 .dashboard-secondary {
   padding-top: 76px;
@@ -478,8 +496,8 @@
     margin-bottom: 28px;
   }
   .balance-card h1 {
-    font-size: 38px;
-    margin: 8px 0 42px;
+    font-size: 34px;
+    margin: 8px 0 32px;
   }
   .balance-actions > a > span {
     width: 44px;
@@ -590,16 +608,15 @@
   }
 }
 
-/* The balance card uses the same solid orange as the rest of the product. */
+/* Keep wallet text legible against the light card. */
 .balance-card,
 .balance-card h1,
 .balance-card h1 small,
 .balance-card p,
-.balance-card > span,
 .balance-actions > a {
   color: var(--navy);
 }
 .balance-actions > a > span {
-  color: var(--cream);
-  background: var(--navy);
+  color: var(--navy);
+  background: var(--white);
 }
