@@ -1,4 +1,4 @@
-import { Check, Download, Share2, ShoppingBag, Smartphone, Ticket, Wifi } from "lucide-react";
+import { Check, Download, Search, Share2, ShoppingBag, Smartphone, Ticket, Wifi } from "lucide-react";
 import { z } from "zod";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
@@ -155,13 +155,24 @@ export function dashboardRoutes(app: App) {
           .toLowerCase()
           .includes(query.q.toLowerCase()),
     );
-    const credits = entries.reduce((s, e) => s + Math.max(0, Number(e.amount_minor)), 0);
-    const debits = entries.reduce((s, e) => s + Math.abs(Math.min(0, Number(e.amount_minor))), 0);
+    const dayKey = (value: Date) =>
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Lagos",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(value);
+    const today = dayKey(new Date());
+    const yesterday = dayKey(new Date(Date.now() - 86_400_000));
+    const grouped = new Map<string, typeof filtered>();
+    for (const entry of filtered) {
+      const key = dayKey(entry.created_at);
+      grouped.set(key, [...(grouped.get(key) ?? []), entry]);
+    }
     return page(
       res,
-      <Shell title="Transaction history" active="Home">
-        <p className="page-intro">Your deposits and bundle purchases, all in one place.</p>
-        <nav className="segmented" aria-label="Transaction filters">
+      <Shell title="Transactions" active="Home" className="history-page">
+        <nav className="history-tabs" aria-label="Transaction filters">
           {[
             ["all", "All"],
             ["funding", "Funding"],
@@ -176,40 +187,30 @@ export function dashboardRoutes(app: App) {
             </a>
           ))}
         </nav>
-        <form className="search-form" method="get">
-          <input type="hidden" name="type" value={query.type} />
-          <label className="sr-only" htmlFor="transaction-search">
-            Search transactions
-          </label>
-          <input
-            id="transaction-search"
-            type="search"
-            name="q"
-            placeholder="Search reference, amount or date"
-            defaultValue={query.q}
-          />
-          <button className="button compact">Search</button>
-        </form>
-        <div className="summary-grid">
-          <article>
-            <span>Total funded &amp; credited</span>
-            <strong>{money(credits)}</strong>
-          </article>
-          <article>
-            <span>Total spent &amp; debited</span>
-            <strong>{money(debits)}</strong>
-          </article>
-        </div>
-        <section className="card">
-          <h2>Completed transactions</h2>
-          {filtered.length ? (
-            <TransactionRows entries={filtered} />
-          ) : (
-            <Empty title="No transactions found" href="/history" action="Clear filters">
-              Your matching transactions will appear here.
-            </Empty>
-          )}
-        </section>
+        <details className="history-search" open={query.q ? true : undefined}>
+          <summary><Search aria-hidden size={17} /> Search transactions</summary>
+          <form className="search-form" method="get">
+            <input type="hidden" name="type" value={query.type} />
+            <label className="sr-only" htmlFor="transaction-search">Search transactions</label>
+            <input id="transaction-search" type="search" name="q"
+              placeholder="Reference, amount or date" defaultValue={query.q} />
+            <button className="button compact">Search</button>
+          </form>
+        </details>
+        {filtered.length ? (
+          <div className="history-groups">
+            {[...grouped].map(([key, group]) => (
+              <section className="history-group" key={key}>
+                <h2>{key === today ? "Today" : key === yesterday ? "Yesterday" : new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long", year: "numeric" }).format(group[0].created_at)}</h2>
+                <TransactionRows entries={group} variant="history" />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <Empty title="No transactions found" href="/history" action="Clear filters">
+            Your matching transactions will appear here.
+          </Empty>
+        )}
         {query.type === "all" && payments.some((p) => p.status !== "succeeded") && (
           <section>
             <h2>Payment updates</h2>

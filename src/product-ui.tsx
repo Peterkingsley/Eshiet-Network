@@ -159,7 +159,7 @@ export type WalletEntry = {
   amount_minor: string | number;
   created_at?: Date;
 };
-export function TransactionRows({ entries }: { entries: WalletEntry[] }) {
+export function TransactionRows({ entries, variant }: { entries: WalletEntry[]; variant?: "history" }) {
   return (
     <ul className="transaction-list">
       {entries.map((entry) => {
@@ -195,10 +195,18 @@ export function TransactionRows({ entries }: { entries: WalletEntry[] }) {
                       : "Bundle purchase"}
                 </small>
               </span>
-              <strong className={value >= 0 ? "credit" : "debit"}>
-                {value >= 0 ? "+" : "−"}
-                {money(Math.abs(value))}
-              </strong>
+              {variant === "history" ? (
+                <span className="transaction-value">
+                  <strong className={value >= 0 ? "credit" : "debit"}>
+                    {value >= 0 ? "+" : "−"}{money(Math.abs(value))}
+                  </strong>
+                  <small>{deposit ? "Credit" : "Debit"}</small>
+                </span>
+              ) : (
+                <strong className={value >= 0 ? "credit" : "debit"}>
+                  {value >= 0 ? "+" : "−"}{money(Math.abs(value))}
+                </strong>
+              )}
             </a>
           </li>
         );

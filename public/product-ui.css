@@ -669,3 +669,131 @@
   color: var(--cream);
   background: var(--navy);
 }
+
+/* A compact ledger view keeps the first transactions above the fold. */
+.history-page .wrap {
+  max-width: 820px;
+}
+.history-page .page-heading {
+  margin-bottom: 18px;
+}
+.history-page .page-heading h1 {
+  font-size: 22px;
+}
+.history-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.history-tabs a {
+  padding: 11px 4px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+}
+.history-tabs a[aria-current="page"] {
+  color: var(--navy);
+  border-bottom-color: var(--orange);
+}
+.account .history-search {
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
+  background: transparent;
+}
+.history-search summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+  cursor: pointer;
+  list-style: none;
+  color: var(--muted);
+  font-size: 11px;
+}
+.history-search summary::-webkit-details-marker {
+  display: none;
+}
+.history-search .search-form {
+  margin: 12px 0 0;
+}
+.history-search .search-form input {
+  min-height: 40px;
+}
+.history-group {
+  margin-bottom: 18px;
+}
+.history-group h2 {
+  margin: 0 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.history-group .transaction-list {
+  display: block;
+  padding: 2px 12px;
+  border-radius: 18px;
+  background: #f7f8fa;
+}
+.history-group .transaction-list li {
+  background: transparent;
+  border-radius: 0;
+}
+.history-group .transaction-list li + li {
+  border-top: 1px solid var(--line);
+}
+.history-group .transaction-list li > a {
+  min-height: 66px;
+  padding: 10px 4px;
+  gap: 12px;
+}
+.history-group .transaction-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.history-group .transaction-copy strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+.history-group .transaction-copy small {
+  font-size: 10px;
+}
+.history-group .transaction-value {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.history-group .transaction-value strong {
+  font-size: 13px;
+}
+.history-group .transaction-value small {
+  font-size: 10px;
+  background: var(--cream);
+  color: #9d3b00;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+@media (max-width: 800px) {
+  .history-page .wrap {
+    padding-top: 20px;
+  }
+  .history-page .page-heading {
+    padding-right: 42px;
+  }
+  .history-page .page-heading h1 {
+    text-align: center;
+    font-size: 18px;
+  }
+  .history-search .search-form {
+    flex-wrap: nowrap;
+  }
+  .history-search .search-form .button {
+    width: auto;
+  }
+}
