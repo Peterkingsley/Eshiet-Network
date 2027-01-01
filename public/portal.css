@@ -57,3 +57,7 @@ small { color: var(--muted); }
 .portal-payment-reference .portal-copy-row { margin-top: 10px; }
 .portal-payment-reference code { overflow-wrap: anywhere; min-width: 0; }
 @media (max-width: 480px) { .panel { padding: 24px 20px 60px; } .en-brand { margin-bottom: 48px; } }
+.new-year-promo { background: #fff4e8; border-color: #ffcfaa; margin: 18px 0 22px; }
+.new-year-promo .eyebrow { margin-bottom: 8px; }
+.new-year-promo .form { margin: 14px 0 0; }
+.new-year-promo small { display: block; margin-top: 10px; }

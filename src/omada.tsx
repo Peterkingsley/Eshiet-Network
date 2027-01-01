@@ -5,6 +5,8 @@ import { check, config, local, matches, sign, sql } from "./core.js";
 import { portalPage, type App } from "./http.js";
 import { Brand } from "./brand.js";
 import { omadaTimestampMillis } from "./omada-time.js";
+import { current, verified } from "./access.js";
+import { promoActive, promoEnd, promoMbps } from "./new-year-promo.js";
 
 const controller = "https://euw1-api-omada-essential-controller.tplinkcloud.com";
 const controllerId = "ffff16b1c3d5f5efc48a9692e8c49842";
@@ -60,15 +62,28 @@ async function postController(path: string, body: object, cookie?: string, csrf?
   return { result, cookies: response.headers.getSetCookie() };
 }
 async function authorize(context: PortalContext, redemption: string) {
-  check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Wi-Fi activation is being configured.", 503);
   const [claim] = await sql<{
     state: string;
     expires_at: Date;
     speed_policy_snapshot: { mbps: number };
   }[]>`select state, expires_at, speed_policy_snapshot from coupon_device_status where id = ${redemption}`;
   check(claim && ["pending", "authorized"].includes(claim.state), "Coupon is no longer active.", 409);
-  const duration = claim.expires_at.getTime() - Date.now();
-  check(duration > 0, "Coupon has expired.", 409);
+  await authorizeDevice(context, claim.expires_at.getTime());
+  await sql.begin(async (tx) => {
+    const [row] = await tx<{ coupon_id: string; gateway_id: string; mbps: number }[]>`
+      select r.coupon_id, r.gateway_id, (v.speed_policy_snapshot->>'mbps')::integer as mbps
+      from coupon_redemptions r join coupon_device_status v on v.id = r.id
+      where r.id = ${redemption} and v.state in ('pending', 'authorized') for update of r`;
+    check(row, "Coupon is no longer active.", 409);
+    await tx`update coupon_redemptions set state = 'authorized' where id = ${redemption}`;
+    await tx`insert into network_sessions(coupon_id, redemption_id, gateway_id, nonce, aggregate_mbps, decision)
+      values(${row.coupon_id}, ${redemption}, ${row.gateway_id}, ${randomUUID()}, ${row.mbps}, 'authorized')`;
+  });
+}
+
+async function authorizeDevice(context: PortalContext, expiresAt: number, mbps?: number) {
+  check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Wi-Fi activation is being configured.", 503);
+  check(expiresAt > Date.now(), "Wi-Fi access has expired.", 409);
   const login = await postController("login", {
     name: config.OMADA_OPERATOR_NAME,
     password: config.OMADA_OPERATOR_PASSWORD,
@@ -79,6 +94,9 @@ async function authorize(context: PortalContext, redemption: string) {
   check(session && login.result.result?.token, "Omada operator session was not established.", 503);
   const apiVersion = config.OMADA_API_VERSION === "auto" ? (context.clientIp ? "6" : "5") : config.OMADA_API_VERSION;
   check(apiVersion !== "6" || context.clientIp, "Connect to Wi-Fi again to finish activation.", 409);
+  // Recompute after controller login, so retries cannot extend the absolute deadline.
+  const duration = expiresAt - Date.now();
+  check(duration > 0, "Wi-Fi access has expired.", 409);
   const time = apiVersion === "5" ? duration * 1000 : duration;
   await postController(
     "extPortal/auth",
@@ -91,20 +109,11 @@ async function authorize(context: PortalContext, redemption: string) {
       ...(apiVersion === "5" ? { site: context.site } : {}),
       time,
       authType: 4,
+      ...(apiVersion === "6" && mbps ? { downloadRateLimitKbps: mbps * 1000, uploadRateLimitKbps: mbps * 1000 } : {}),
     },
     session,
     login.result.result.token,
   );
-  await sql.begin(async (tx) => {
-    const [row] = await tx<{ coupon_id: string; gateway_id: string; mbps: number }[]>`
-      select r.coupon_id, r.gateway_id, (v.speed_policy_snapshot->>'mbps')::integer as mbps
-      from coupon_redemptions r join coupon_device_status v on v.id = r.id
-      where r.id = ${redemption} and v.state in ('pending', 'authorized') for update of r`;
-    check(row, "Coupon is no longer active.", 409);
-    await tx`update coupon_redemptions set state = 'authorized' where id = ${redemption}`;
-    await tx`insert into network_sessions(coupon_id, redemption_id, gateway_id, nonce, aggregate_mbps, decision)
-      values(${row.coupon_id}, ${redemption}, ${row.gateway_id}, ${randomUUID()}, ${row.mbps}, 'authorized')`;
-  });
 }
 
 export function omadaRoutes(app: App) {
@@ -137,9 +146,23 @@ export function omadaRoutes(app: App) {
     } else {
       context = unseal(req.cookies.omada_portal);
     }
+    const promotion = promoActive();
+    const user = promotion ? await current(req) : null;
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <h1>Connect to Wi-Fi.</h1>
+      {promotion && <section className="card new-year-promo">
+        <p className="eyebrow">NEW YEAR PROMO · ₦0</p>
+        <h2>Happy New Year! Enjoy free internet.</h2>
+        <p>Connect one device for free through January 5. No Wi-Fi pass or payment needed.</p>
+        {user?.email_verified_at ? <form action="/omada/free-claim" method="post" className="form">
+          <input type="hidden" name="csrf" value={req.cookies.eshiet_csrf ?? ""} />
+          <button className="button wide" type="submit">Claim free access</button>
+        </form> : <>
+          <a className="button wide" href="/login?next=omada">Claim free access</a>
+          <small>Sign in or create an account to activate your free access.</small>
+        </>}
+      </section>}
       <p>Choose a pass, or use a code you already have.</p>
       <a className="button wide portal-main-action" href="/buy">Get a Wi-Fi pass</a>
       <section id="claim" className="card portal-code-card">
@@ -151,6 +174,52 @@ export function omadaRoutes(app: App) {
       </section>
       <small>{context.ssidName} Wi-Fi</small>
     </main>, "Connect to Eshiet Wi-Fi");
+  });
+  app.post("/omada/free-claim", async (req, res) => {
+    check(promoActive(), "The New Year promotion has ended or is not yet available.", 409);
+    const user = await verified(req);
+    const context = unseal(req.cookies.omada_portal);
+    const gateway = await associatedGateway(context);
+    check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Wi-Fi activation is being configured.", 503);
+    const identity = sign(`omada-device:${normalizeMac(context.clientMac)}`, config.GATEWAY_KEY);
+    const entitlement = await sql.begin(async (tx) => {
+      const [device] = await tx<{ id: string }[]>`
+        insert into devices(identity_hash) values(${identity})
+        on conflict(identity_hash) do update set last_seen_at=now() returning id`;
+      // Do not shorten an already-authorized paid pass that outlasts the promo.
+      const [paid] = await tx<{ id: string }[]>`
+        select v.id from coupon_device_status v
+        where v.device_id=${device.id} and v.state='authorized'
+          and v.expires_at > ${new Date(promoEnd)}
+        order by v.expires_at desc limit 1`;
+      if (paid) return { paid: paid.id };
+      check(promoActive(), "The New Year promotion has ended.", 409);
+      await tx`insert into new_year_promo_claims(user_id,device_id,gateway_id,expires_at)
+        values(${user.id},${device.id},${gateway.id},${new Date(promoEnd)}) on conflict do nothing`;
+      const [claim] = await tx<{ device_id: string }[]>`
+        select device_id from new_year_promo_claims where user_id=${user.id}`;
+      check(claim?.device_id === device.id, "Free access has already been claimed on this account or device.", 409);
+      return { paid: null };
+    });
+    let connected = false;
+    try {
+      check(promoActive(), "The New Year promotion has ended.", 409);
+      if (entitlement.paid) await authorize(context, entitlement.paid);
+      else {
+        await authorizeDevice(context, promoEnd, promoMbps);
+        await sql`update new_year_promo_claims set authorized_at=now(),gateway_id=${gateway.id} where user_id=${user.id}`;
+      }
+      connected = true;
+    } catch (error) {
+      req.log.warn({ error: error instanceof Error ? error.name : "Unknown" }, "New Year Wi-Fi activation pending");
+    }
+    return portalPage(res, <main className="panel auth-panel">
+      <Brand />
+      <p className="eyebrow">NEW YEAR PROMO</p>
+      <h1>{connected ? "You’re connected!" : "Activation pending"}</h1>
+      <p>{connected ? entitlement.paid ? "Your existing Wi-Fi pass is active. Its expiry has not changed." : "Happy New Year! Enjoy free internet through January 5. No money was deducted." : "Your free access could not be activated yet. Return to the connection page and retry on this device."}</p>
+      <a className="button" href="/omada/connect">{connected ? "Done" : "Try again"}</a>
+    </main>, "New Year free Wi-Fi");
   });
   app.post("/omada/claim", async (req, res) => {
     const context = unseal(req.cookies.omada_portal);

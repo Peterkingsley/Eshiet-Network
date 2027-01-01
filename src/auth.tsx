@@ -39,6 +39,10 @@ const verifySchema = z.object({ token: z.string().length(64) });
 function form(req: FastifyRequest) {
   return typeof req.body === "object" && req.body !== null ? req.body : {};
 }
+// Only carry the known hotspot destination, never an arbitrary return URL.
+function omadaNext(req: FastifyRequest) {
+  return (req.query as { next?: string }).next === "omada" ? "?next=omada" : "";
+}
 function setAuth(reply: FastifyReply, auth: { sessionToken: string; csrfToken: string }) {
   reply.setCookie("eshiet_session", auth.sessionToken, {
     httpOnly: true,
@@ -66,10 +70,10 @@ function shell(title: string, heading: string, content: ReactNode) {
   );
 }
 export function registerAuthRoutes(app: import("./http.js").App) {
-  app.get("/register", async (_: any, res: FastifyReply) =>
+  app.get("/register", async (req: FastifyRequest, res: FastifyReply) =>
     page(
       res,
-      shell("CREATE YOUR ACCOUNT", "Get connected in minutes.", <RegisterForm />),
+      shell("CREATE YOUR ACCOUNT", "Get connected in minutes.", <RegisterForm next={omadaNext(req)} />),
       "Create account",
     ),
   );
@@ -98,7 +102,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       if (data.marketing)
         await tx`insert into marketing_consents(user_id,consented,source,notice_version) values(${userId},true,'registration','v1')`;
     });
-    const link = `/verify-email?token=${raw}`;
+    const link = `/verify-email?token=${raw}${omadaNext(req) ? "&next=omada" : ""}`;
     await sendVerification(email, link, data.full_name);
     return page(
       res,
@@ -115,7 +119,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
             </p>
           )}
           <p>
-            <a href="/login">Continue to login</a>
+            <a href={`/login${omadaNext(req)}`}>Continue to login</a>
           </p>
         </>,
       ),
@@ -158,7 +162,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
         "VERIFIED",
         "Your email is verified.",
         <p>
-          <a className="button" href="/login">
+          <a className="button" href={`/login${omadaNext(req)}`}>
             Log in <span>↗</span>
           </a>
         </p>,
@@ -206,8 +210,8 @@ export function registerAuthRoutes(app: import("./http.js").App) {
       "Verification email",
     );
   });
-  app.get("/login", async (_: any, res: FastifyReply) =>
-    page(res, shell("WELCOME BACK", "Log in to your account.", <LoginForm />), "Log in"),
+  app.get("/login", async (req: FastifyRequest, res: FastifyReply) =>
+    page(res, shell("WELCOME BACK", "Log in to your account.", <LoginForm next={omadaNext(req)} />), "Log in"),
   );
   app.post("/login", async (req: FastifyRequest, res: FastifyReply) => {
     const data = loginSchema.parse(form(req));
@@ -363,7 +367,7 @@ export function registerAuthRoutes(app: import("./http.js").App) {
     return res.redirect("/profile");
   });
 }
-function RegisterForm() {
+function RegisterForm({ next }: { next: string }) {
   return (
     <form method="post" className="form">
       <label>
@@ -394,12 +398,12 @@ function RegisterForm() {
         Create account <span>↗</span>
       </button>
       <p>
-        Already registered? <a href="/login">Log in</a>
+        Already registered? <a href={`/login${next}`}>Log in</a>
       </p>
     </form>
   );
 }
-function LoginForm() {
+function LoginForm({ next }: { next: string }) {
   return (
     <form method="post" className="form">
       <label>
@@ -417,7 +421,7 @@ function LoginForm() {
         <a href="/forgot-password">Forgot your password?</a>
       </p>
       <p>
-        New here? <a href="/register">Create an account</a>
+        New here? <a href={`/register${next}`}>Create an account</a>
       </p>
     </form>
   );

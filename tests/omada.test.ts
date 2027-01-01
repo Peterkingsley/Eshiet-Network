@@ -31,10 +31,10 @@ test("Omada redirects to Eshiet and grants only the purchased device", async () 
   })}`;
   for (const t of [String(Math.floor(Date.now() / 1000)), String(Date.now() * 1000)]) {
     const redirect = await app.inject({ url: arrival("AA:BB:CC:DD:EE:03", t), headers: a.headers });
-    assert.equal(redirect.statusCode, 303);
+    assert.equal(redirect.statusCode, 200);
   }
   const first = await app.inject({ url: arrival("AA:BB:CC:DD:EE:01"), headers: a.headers });
-  assert.equal(first.statusCode, 303);
+  assert.equal(first.statusCode, 200);
   const contextCookie = String(first.headers["set-cookie"]).split(";", 1)[0];
   assert.match(contextCookie, /^omada_portal=/);
   const claimHeaders = { ...a.headers, cookie: `${a.headers.cookie}; ${contextCookie}` };
