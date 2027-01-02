@@ -42,7 +42,7 @@ export function buildApp() {
       return page(
         res,
         <Home offers={offers} locations={locations} area={area} />,
-        "Eshiet Network | Prepaid unlimited Wi-Fi",
+        "Eshiet Network | Unlimited Data Bundles",
         ["/assets/landing.css"],
       );
     });

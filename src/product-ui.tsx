@@ -25,7 +25,7 @@ export function PlanChooser({
     offers.find((p) => p.id === selectedId) ?? offers.find((p) => p.days === 7) ?? offers[0];
   return (
     <Shell title="Buy unlimited data" active="Home" className="purchase-page">
-      <p className="page-intro">Choose how long you need Wi-Fi at an Eshiet hotspot.</p>
+      <p className="page-intro">Choose an Eshiet Unlimited Bundle for the duration you need.</p>
       <div className="balance-strip">
         <span>Wallet balance</span>
         <strong>{balanceText(balance)}</strong>
@@ -82,7 +82,7 @@ export function PurchaseReview({
   const remaining = wallet.balance - plan.price;
   return (
     <Shell title="Confirm purchase" active="Home" className="purchase-page purchase-review-page">
-      <p className="page-intro">Review your Wi-Fi pass and choose how to pay.</p>
+      <p className="page-intro">Review your data bundle and choose how to pay.</p>
       <article className="plan-summary">
         <InfinityIcon aria-hidden size={32} />
         <h2>{plan.name} unlimited</h2>
@@ -102,7 +102,7 @@ export function PurchaseReview({
         ]}
       />
       <p className="notice">
-        Your pass starts after payment. We'll give you one code to connect
+        Your bundle starts after payment. We'll give you one code to connect
         {deviceLimit(plan) === 1 ? " your device." : " up to two devices."}
       </p>
       <div className="purchase-payment-actions">

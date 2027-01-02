@@ -12,7 +12,7 @@ import { allowedOrigins, check, config, Problem } from "./core.js";
 export function page(
   reply: FastifyReply,
   body: ReactNode,
-  title = "Community Wi-Fi",
+  title = "Eshiet Data Bundles",
   styles: string[] = [],
   light = false,
 ) {
@@ -107,7 +107,7 @@ export function server() {
         <main className="panel">
           <h1>Unable to continue</h1>
           <p role="alert">{message}</p>
-          <a href="/">Home</a> · <a href="/dashboard">My account</a> · <a href="/wifi">Connect to Wi-Fi</a>
+          <a href="/">Home</a> · <a href="/dashboard">My account</a> · <a href="/connect">Connect to Eshiet Network</a>
         </main>,
         "Check details",
       );

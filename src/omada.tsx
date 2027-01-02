@@ -30,9 +30,9 @@ function seal(value: PortalContext) {
 }
 function unseal(value: string | undefined) {
   const [payload, signature, extra] = (value ?? "").split(".");
-  check(payload && signature && !extra && matches(sign(payload), signature), "Reconnect to Eshiet Wi-Fi.", 403);
+  check(payload && signature && !extra && matches(sign(payload), signature), "Reconnect to Eshiet Network.", 403);
   const context = JSON.parse(Buffer.from(payload, "base64url").toString()) as PortalContext;
-  check(context.expires > Date.now(), "Your connection attempt expired. Reconnect to Wi-Fi.", 403);
+  check(context.expires > Date.now(), "Your connection attempt expired. Reconnect to Eshiet Network.", 403);
   return context;
 }
 async function associatedGateway(context: PortalContext) {
@@ -40,7 +40,7 @@ async function associatedGateway(context: PortalContext) {
     select g.id, g.site_id from gateways g join sites s on s.id = g.site_id
     where g.omada_ap_mac = ${normalizeMac(context.apMac)} and g.omada_ssid = ${context.ssidName}
       and s.active and g.mode = 'online'`;
-  check(gateway, "This Eshiet Wi-Fi spot is unavailable.", 403);
+  check(gateway, "This Eshiet Network location is unavailable.", 403);
   return gateway;
 }
 async function postController(path: string, body: object, cookie?: string, csrf?: string) {
@@ -82,8 +82,8 @@ async function authorize(context: PortalContext, redemption: string) {
 }
 
 async function authorizeDevice(context: PortalContext, expiresAt: number, mbps?: number) {
-  check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Wi-Fi activation is being configured.", 503);
-  check(expiresAt > Date.now(), "Wi-Fi access has expired.", 409);
+  check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Network activation is being configured.", 503);
+  check(expiresAt > Date.now(), "Your network access has expired.", 409);
   const login = await postController("login", {
     name: config.OMADA_OPERATOR_NAME,
     password: config.OMADA_OPERATOR_PASSWORD,
@@ -93,10 +93,10 @@ async function authorizeDevice(context: PortalContext, expiresAt: number, mbps?:
     .find((value) => /^(?:TPOMADA_SESSIONID|TPEAP_SESSIONID)=/.test(value));
   check(session && login.result.result?.token, "Omada operator session was not established.", 503);
   const apiVersion = config.OMADA_API_VERSION === "auto" ? (context.clientIp ? "6" : "5") : config.OMADA_API_VERSION;
-  check(apiVersion !== "6" || context.clientIp, "Connect to Wi-Fi again to finish activation.", 409);
+  check(apiVersion !== "6" || context.clientIp, "Connect to Eshiet Network again to finish activation.", 409);
   // Recompute after controller login, so retries cannot extend the absolute deadline.
   const duration = expiresAt - Date.now();
-  check(duration > 0, "Wi-Fi access has expired.", 409);
+  check(duration > 0, "Your network access has expired.", 409);
   const time = apiVersion === "5" ? duration * 1000 : duration;
   await postController(
     "extPortal/auth",
@@ -118,7 +118,8 @@ async function authorizeDevice(context: PortalContext, expiresAt: number, mbps?:
 
 export function omadaRoutes(app: App) {
   const attempts = new Map<string, { count: number; expires: number }>();
-  app.get("/wifi", async (req, res) => {
+  app.get("/wifi", async (_req, res) => res.redirect("/connect", 303));
+  app.get("/connect", async (req, res) => {
     if (req.cookies.omada_portal) {
       try {
         unseal(req.cookies.omada_portal);
@@ -129,30 +130,30 @@ export function omadaRoutes(app: App) {
     }
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
-      <p className="eyebrow">CONNECT TO ESHIET WI-FI</p>
-      <h1>Have a Wi-Fi code?</h1>
-      <p>Copy your coupon from your account, then connect to <strong>Eshiet Network</strong> Wi-Fi on the device you want to use.</p>
+      <p className="eyebrow">CONNECT TO ESHIET NETWORK</p>
+      <h1>Have an access code?</h1>
+      <p>Copy your coupon from your account, then connect to <strong>Eshiet Network</strong> on the device you want to use.</p>
       <ol>
-        <li>Open your device’s Wi-Fi settings and join Eshiet Network.</li>
-        <li>If the connection page does not open, tap the Wi-Fi sign-in notification or disconnect and reconnect to the hotspot.</li>
+        <li>Open your device’s wireless network settings and select Eshiet Network.</li>
+        <li>If the connection page does not open, tap the network sign-in notification or disconnect and reconnect to Eshiet Network.</li>
         <li>Enter your coupon code on the connection page and tap Connect this device.</li>
       </ol>
-      <p>You don’t need to sign in or buy another pass. If you already claimed the code on this device, use the same code to reconnect.</p>
+      <p>You don’t need to sign in or buy another bundle. If you already claimed the code on this device, use the same code to reconnect.</p>
       <a className="button wide" href="/dashboard">My account and coupons</a>
-      <p>Need a code? <a href="/buy">Choose a Wi-Fi pass</a>. You can buy it for yourself or share it with someone else.</p>
-    </main>, "Connect to Wi-Fi");
+      <p>Need a code? <a href="/buy">Choose a data bundle</a>. You can buy it for yourself or share it with someone else.</p>
+    </main>, "Connect to Eshiet Network");
   });
   app.get("/omada/connect", async (req, res) => {
     const params = req.query as Record<string, unknown>;
     let context: PortalContext;
     if (params.clientMac !== undefined) {
       const parsed = arrival.parse(params);
-      check(parsed.ssidName === "Eshiet Network" && normalizeMac(parsed.apMac) === "10:5A:95:52:0E:52", "Unknown Wi-Fi spot.", 403);
+      check(parsed.ssidName === "Eshiet Network" && normalizeMac(parsed.apMac) === "10:5A:95:52:0E:52", "Unknown Eshiet Network location.", 403);
       const timestamp = omadaTimestampMillis(parsed.t);
       const ageMs = Date.now() - timestamp;
       if (Math.abs(ageMs) >= 600_000)
         req.log.warn({ omadaTimestamp: parsed.t, ageMs }, "Omada portal timestamp rejected");
-      check(Math.abs(ageMs) < 600_000, "Wi-Fi connection request expired.", 403);
+      check(Math.abs(ageMs) < 600_000, "Network connection request expired.", 403);
       context = { ...parsed, issued: Date.now(), expires: Date.now() + 7_200_000 };
       res.setCookie("omada_portal", seal(context), {
         httpOnly: true, secure: !local, sameSite: "lax", path: "/", maxAge: 7200,
@@ -162,18 +163,18 @@ export function omadaRoutes(app: App) {
         context = unseal(req.cookies.omada_portal);
       } catch {
         res.clearCookie("omada_portal", { path: "/" });
-        return res.redirect("/wifi", 303);
+        return res.redirect("/connect", 303);
       }
     }
     const promotion = promoActive();
     const user = promotion ? await current(req) : null;
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
-      <h1>Connect to Wi-Fi.</h1>
+      <h1>Connect to Eshiet Network.</h1>
       {promotion && <section className="card new-year-promo">
         <p className="eyebrow">NEW YEAR PROMO · ₦0</p>
         <h2>Happy New Year! Enjoy free internet.</h2>
-        <p>Connect one device for free through January 5. No Wi-Fi pass or payment needed.</p>
+        <p>Connect one device for free through January 5. No purchase required.</p>
         {user?.email_verified_at ? <form action="/omada/free-claim" method="post" className="form">
           <input type="hidden" name="csrf" value={req.cookies.eshiet_csrf ?? ""} />
           <button className="button wide" type="submit">Claim free access</button>
@@ -182,24 +183,24 @@ export function omadaRoutes(app: App) {
           <small>Sign in or create an account to activate your free access.</small>
         </>}
       </section>}
-      <p>Choose a pass, or use a code you already have.</p>
-      <a className="button wide portal-main-action" href="/buy">Get a Wi-Fi pass</a>
+      <p>Choose an unlimited data bundle or use a code you already have.</p>
+      <a className="button wide portal-main-action" href="/buy">Buy an Eshiet Unlimited Bundle</a>
       <section id="claim" className="card portal-code-card">
         <h2>Already have a code?</h2>
         <form action="/omada/claim" method="post" className="form">
-          <label>Enter your Wi-Fi code<input name="code" required maxLength={64} autoComplete="off" /></label>
+          <label>Enter your access code<input name="code" required maxLength={64} autoComplete="off" /></label>
           <button className="button" type="submit">Connect this device</button>
         </form>
       </section>
-      <small>{context.ssidName} Wi-Fi</small>
-    </main>, "Connect to Eshiet Wi-Fi");
+      <small>{context.ssidName}</small>
+    </main>, "Connect to Eshiet Network");
   });
   app.post("/omada/free-claim", async (req, res) => {
     check(promoActive(), "The New Year promotion has ended or is not yet available.", 409);
     const user = await verified(req);
     const context = unseal(req.cookies.omada_portal);
     const gateway = await associatedGateway(context);
-    check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Wi-Fi activation is being configured.", 503);
+    check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Network activation is being configured.", 503);
     const identity = sign(`omada-device:${normalizeMac(context.clientMac)}`, config.GATEWAY_KEY);
     const entitlement = await sql.begin(async (tx) => {
       const [device] = await tx<{ id: string }[]>`
@@ -230,15 +231,15 @@ export function omadaRoutes(app: App) {
       }
       connected = true;
     } catch (error) {
-      req.log.warn({ error: error instanceof Error ? error.name : "Unknown" }, "New Year Wi-Fi activation pending");
+      req.log.warn({ error: error instanceof Error ? error.name : "Unknown" }, "New Year network activation pending");
     }
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <p className="eyebrow">NEW YEAR PROMO</p>
       <h1>{connected ? "You’re connected!" : "Activation pending"}</h1>
-      <p>{connected ? entitlement.paid ? "Your existing Wi-Fi pass is active. Its expiry has not changed." : "Happy New Year! Enjoy free internet through January 5. No money was deducted." : "Your free access could not be activated yet. Return to the connection page and retry on this device."}</p>
+      <p>{connected ? entitlement.paid ? "Your existing data bundle is active. Its expiry has not changed." : "Happy New Year! Enjoy free internet through January 5. No money was deducted." : "Your free access could not be activated yet. Return to the connection page and retry on this device."}</p>
       <a className="button" href="/omada/connect">{connected ? "Done" : "Try again"}</a>
-    </main>, "New Year free Wi-Fi");
+    </main>, "New Year free internet");
   });
   app.post("/omada/claim", async (req, res) => {
     const context = unseal(req.cookies.omada_portal);
@@ -258,7 +259,7 @@ export function omadaRoutes(app: App) {
       nonce: randomUUID(),
       expires: context.expires,
     };
-    check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Wi-Fi activation is being configured.", 503);
+    check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Network activation is being configured.", 503);
     const redemption = await reserve(code, client);
     let connected = false;
     try {
@@ -270,8 +271,8 @@ export function omadaRoutes(app: App) {
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <h1>{connected ? "You’re connected" : "Activation pending"}</h1>
-      <p>{connected ? "Your device has Wi-Fi access for the remaining time on your plan." : "Your device slot is reserved. Retry with the same code on this device in a moment."}</p>
+      <p>{connected ? "Your device has internet access for the remaining time on your plan." : "Your device slot is reserved. Retry with the same code on this device in a moment."}</p>
       <a className="button" href="/omada/connect">{connected ? "Done" : "Return to code entry"}</a>
-    </main>, "Wi-Fi activation");
+    </main>, "Network activation");
   });
 }

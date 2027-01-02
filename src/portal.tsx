@@ -49,7 +49,7 @@ export function portalRoutes(app: App) {
   }
   app.get("/portal", async (req, res) => {
     if (req.cookies.omada_portal) return res.redirect("/omada/connect", 303);
-    if (!simulatorEnabled) return res.redirect("/wifi", 303);
+    if (!simulatorEnabled) return res.redirect("/connect", 303);
     const u = await current(req);
     const sites =
       await sql`select g.id,g.name,g.mode from gateways g join sites s on s.id=g.site_id where s.active and g.omada_ap_mac is null order by name`;
@@ -58,7 +58,7 @@ export function portalRoutes(app: App) {
       res,
       <Shell title="Claim coupon" hideTitle className="portal">
         <a href="/dashboard">Eshiet Network</a>
-        <p className="eyebrow">WI-FI SIMULATOR</p>
+        <p className="eyebrow">NETWORK SIMULATOR</p>
         <h1>Connect this device</h1>
         <p>This demo simulates a gateway. It cannot connect you to the internet.</p>
         {!u ? (
@@ -72,7 +72,7 @@ export function portalRoutes(app: App) {
             <form method="post" action="/portal/connect" className="form">
               <Fields csrf={csrf} />
               <label>
-                Simulated Wi-Fi site
+                Simulated network site
                 <select name="gateway">
                   {sites.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -107,11 +107,11 @@ export function portalRoutes(app: App) {
           <a href="/buy">Buy a plan</a> · <a href="/support">Get help</a>
         </p>
       </Shell>,
-      "Wi-Fi portal",
+      "Network portal",
     );
   });
   app.post("/portal/connect", async (req, res) => {
-    if (!simulatorEnabled) return res.redirect("/wifi", 303);
+    if (!simulatorEnabled) return res.redirect("/connect", 303);
     const u = await verified(req);
     const data = z.object({ gateway: z.uuid() }).parse(req.body);
     const issued = await gateway.issueSession(
@@ -125,7 +125,7 @@ export function portalRoutes(app: App) {
     return res.redirect("/portal", 303);
   });
   app.post("/portal/preview", async (req, res) => {
-    if (!simulatorEnabled) return res.redirect("/wifi", 303);
+    if (!simulatorEnabled) return res.redirect("/connect", 303);
     const c = await context(req);
     const { code } = z.object({ code: z.string().trim().min(1).max(64) }).parse(req.body);
     const [site] =
@@ -135,7 +135,7 @@ export function portalRoutes(app: App) {
       <Shell title="Confirm coupon claim">
         <section className="card">
           <h2>Connect this device?</h2>
-          <p>You're claiming a coupon at {site?.name ?? "your selected Wi-Fi site"}.</p>
+          <p>You're claiming a coupon at {site?.name ?? "your selected network site"}.</p>
           <p className="notice">
             This claim uses one device slot and permanently registers this device. Daily allows one
             device. Weekly and monthly allow two: enter the same coupon code on the second device.
@@ -155,7 +155,7 @@ export function portalRoutes(app: App) {
     );
   });
   app.post("/portal/redeem", async (req, res) => {
-    if (!simulatorEnabled) return res.redirect("/wifi", 303);
+    if (!simulatorEnabled) return res.redirect("/connect", 303);
     const c = await context(req);
     const { code } = z.object({ code: z.string().trim().min(1).max(64) }).parse(req.body);
     limit(`ip:${req.ip}`, 60);
@@ -168,7 +168,7 @@ export function portalRoutes(app: App) {
     return result(res, status);
   });
   app.post("/portal/reconnect", async (req, res) => {
-    if (!simulatorEnabled) return res.redirect("/wifi", 303);
+    if (!simulatorEnabled) return res.redirect("/connect", 303);
     const status = await gateway.getSessionStatus(await context(req));
     return result(res, status);
   });

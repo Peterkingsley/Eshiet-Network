@@ -46,8 +46,8 @@ test("hotspot free access requires verified account and bound device, expires gl
   assert.match(response.body, /Happy New Year/);
   assert.match(response.body, /Claim free access/);
   assert.match(response.body, /\/login\?next=omada/);
-  assert.match(response.body, /Get a Wi-Fi pass/);
-  assert.match(response.body, /Enter your Wi-Fi code/);
+  assert.match(response.body, /Buy an Eshiet Unlimited Bundle/);
+  assert.match(response.body, /Enter your access code/);
   const login = await app.inject({ url: "/login?next=omada" });
   assert.match(login.body, /\/register\?next=omada/);
   const headers = { ...user.headers, cookie: `${user.headers.cookie}; ${cookie}` };
@@ -142,7 +142,7 @@ test("hotspot free access requires verified account and bound device, expires gl
     now.mock.mockImplementation(() => promoEnd);
     const expired = await enter("AA:BB:CC:DD:01:03");
     assert.doesNotMatch(expired.response.body, /Claim free access/);
-    assert.match(expired.response.body, /Get a Wi-Fi pass/);
+    assert.match(expired.response.body, /Buy an Eshiet Unlimited Bundle/);
     assert.equal((await claim()).statusCode, 409);
     assert.equal(calls.length, 3);
   } finally {

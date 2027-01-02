@@ -20,7 +20,7 @@ export function supportRoutes(app: App) {
       res,
       <main className="panel">
         <h1>Service terms and privacy</h1>
-        <p>Demo only. Use fictional information. No real charges, coverage or internet access.</p>
+        {local && config.PAYMENT_PROVIDER === "mock" ? <p>Demo only. Use fictional information. No real charges, coverage or internet access.</p> : <p>Eshiet data bundles provide internet access within our supported coverage areas.</p>}
         <p>
           Unlimited data is subject to capacity. Performance may vary by location. The clock starts when
           payment is verified. No transfers after a claim. Renew after expiry.
@@ -61,7 +61,7 @@ export function supportRoutes(app: App) {
             ],
             [
               "How do I claim a coupon?",
-              local && config.PAYMENT_PROVIDER === "mock" ? "Open Claim coupon on the device you want to connect, select an available Wi-Fi site, then enter your code." : "Join Eshiet Network Wi-Fi on the device you want to connect, open the Wi-Fi sign-in page and enter your coupon. Use the same code to reconnect that device.",
+              local && config.PAYMENT_PROVIDER === "mock" ? "Open Claim coupon on the device you want to connect, select an available test site, then enter your code." : "Join Eshiet Network on the device you want to connect, open the network sign-in page and enter your coupon. Use the same code to reconnect that device.",
             ],
             [
               "My activation is pending. What next?",
@@ -73,7 +73,7 @@ export function supportRoutes(app: App) {
             ],
             [
               "Is this a live internet service?",
-              local && config.PAYMENT_PROVIDER === "mock" ? "The local simulator does not provide internet access." : "Internet access is provided through the Eshiet Network hotspot. Join its Wi-Fi and use the connection page to activate a valid pass.",
+              local && config.PAYMENT_PROVIDER === "mock" ? "The local simulator does not provide internet access." : "Internet access is provided within Eshiet Network coverage. Join Eshiet Network and use the connection page to activate a valid bundle.",
             ],
           ].map(([q, a]) => (
             <details key={q}>

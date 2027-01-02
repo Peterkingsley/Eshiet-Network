@@ -62,11 +62,11 @@ export function dataRequestRoutes(app: App) {
         <p>{justSent.recipient_name} can now accept or ignore your {justSent.plan_name} request.</p>
         <a className="button" href="#sent-requests">Track request</a>
         <a href="/request-data">Send another request</a>
-      </section> : <><p className="page-intro">Choose a pass and ask another Eshiet member to pay for it. Your coupon will be sent to your email after payment.</p>
+      </section> : <><p className="page-intro">Choose a bundle and ask another Eshiet member to pay for it. Your coupon will be sent to your email after payment.</p>
       <section className="card"><h2>New request</h2>
         <form method="post" action="/request-data" className="form">
           <Fields csrf={req.cookies.eshiet_csrf} />
-          <label>Wi-Fi pass<select name="planId" required>{offers.map((p) => <option value={p.id} key={p.id}>{p.name} · {money(p.price)}</option>)}</select></label>
+          <label>Data bundle<select name="planId" required>{offers.map((p) => <option value={p.id} key={p.id}>{p.name} · {money(p.price)}</option>)}</select></label>
           <label>Recipient's email<input name="email" type="email" autoComplete="email" placeholder="friend@example.com" required /></label>
           <button className="button">Send request</button>
         </form>
@@ -109,7 +109,7 @@ export function dataRequestRoutes(app: App) {
     check(r, "Request unavailable.", 404);
     const wallet = await walletFor(u.id);
     return page(res, <Shell title="Pay for data request" active="Home">
-      <p className="page-intro">You are buying a {r.plan_name} pass for {r.requester_name}. The coupon will go to their email after payment.</p>
+      <p className="page-intro">You are buying a {r.plan_name} bundle for {r.requester_name}. The coupon will go to their email after payment.</p>
       <section className="card request-checkout"><h2>{r.plan_name} unlimited</h2><strong>{money(r.price)}</strong>
         <p>{r.days === 1 ? "24 hours" : `${r.days} days`} · {r.days === 1 ? "1 device" : "2 devices"}</p>
       </section>

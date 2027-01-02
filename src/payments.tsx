@@ -49,15 +49,15 @@ export function registerPaymentRoutes(app: App) {
       return portalPage(res, <main className="panel auth-panel">
         <Brand />
         <PurchaseSteps step={1} />
-        <h1>Choose a Wi-Fi pass</h1>
+        <h1>Choose an Eshiet Unlimited Bundle</h1>
         <p>Select how long you want to stay connected.</p>
         <div className="portal-plan-list">{offers.map((plan) => <a key={plan.id} href={`/buy/confirm?planId=${plan.id}`}>
           <span><strong>{plan.name}</strong><small>{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</small></span>
           <b>{money(plan.price)}</b>
         </a>)}</div>
-        <p className="portal-footnote">Already have a code? <a href="/wifi">Connect with it</a>.</p>
+        <p className="portal-footnote">Already have a code? <a href="/connect">Connect with it</a>.</p>
         <p className="portal-footnote"><a href="/login">Sign in to pay from your wallet</a></p>
-      </main>, "Choose a Wi-Fi pass");
+      </main>, "Choose an Eshiet Unlimited Bundle");
     }
     const [wallet, offers] = await Promise.all([walletFor(u.id), plans()]);
     return page(
@@ -76,7 +76,7 @@ export function registerPaymentRoutes(app: App) {
       <Brand />
       <PurchaseSteps step={2} />
       <h1>Where should we send your code?</h1>
-      <div className="portal-summary"><span><strong>{plan.name} pass</strong><small>{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</small></span><b>{money(plan.price)}</b></div>
+      <div className="portal-summary"><span><strong>{plan.name} unlimited bundle</strong><small>{plan.days === 1 ? "24 hours" : `${plan.days} days`} · {plan.coupons} device{plan.coupons === 1 ? "" : "s"}</small></span><b>{money(plan.price)}</b></div>
       <form method="post" action="/orders/guest" className="form">
         <input type="hidden" name="planId" value={plan.id} />
         <input type="hidden" name="version" value={plan.version} />
@@ -86,7 +86,7 @@ export function registerPaymentRoutes(app: App) {
         <button className="button wide">Continue to payment</button>
       </form>
       <p className="portal-footnote"><a href={`/buy?planId=${plan.id}`}>Change plan</a> · <a href="/login">Pay from my wallet</a></p>
-    </main>, "Review Wi-Fi pass");
+    </main>, "Review data bundle");
     check(wallet, "Wallet unavailable.", 500);
     return page(
       res,
@@ -101,7 +101,7 @@ export function registerPaymentRoutes(app: App) {
   app.post("/orders/guest", async (req, res) => {
     const data = z.object({ planId: z.uuid(), key: z.uuid(), version: z.coerce.number().int().positive(), email: z.email() }).parse(req.body);
     const email = normalizeEmail(data.email);
-    await sql`insert into users(full_name,normalized_email,guest) values('Wi-Fi guest',${email},true)
+    await sql`insert into users(full_name,normalized_email,guest) values('Eshiet guest',${email},true)
       on conflict(normalized_email) do nothing`;
     const [buyer] = await sql<{
       id: string; full_name: string; normalized_email: string; phone_e164: string | null;
@@ -241,15 +241,15 @@ export function registerPaymentRoutes(app: App) {
         <Brand />
         {success ? <>
           <p className="eyebrow">PAYMENT COMPLETE</p>
-          <h1>Your Wi-Fi code is ready</h1>
-          {coupon ? <div className="portal-receipt"><small>Your Wi-Fi code</small><div className="portal-copy-row"><code className="portal-coupon">{coupon.code}</code><button type="button" className="portal-copy-button" data-copy="" aria-label="Copy Wi-Fi code">Copy</button></div><p>Use it on {coupon.device_limit === 1 ? "one device" : `up to ${coupon.device_limit} devices`}.{coupon.delivered_at ? " A copy was sent to your email." : ""}</p></div> : <p>We’re preparing your code. Check this page again shortly.</p>}
-          <a className="button wide" href={req.cookies.omada_portal ? "/omada/connect" : "/wifi"}>Connect with your code</a>
+          <h1>Your access code is ready</h1>
+          {coupon ? <div className="portal-receipt"><small>Your access code</small><div className="portal-copy-row"><code className="portal-coupon">{coupon.code}</code><button type="button" className="portal-copy-button" data-copy="" aria-label="Copy access code">Copy</button></div><p>Use it on {coupon.device_limit === 1 ? "one device" : `up to ${coupon.device_limit} devices`}.{coupon.delivered_at ? " A copy was sent to your email." : ""}</p></div> : <p>We’re preparing your code. Check this page again shortly.</p>}
+          <a className="button wide" href={req.cookies.omada_portal ? "/omada/connect" : "/connect"}>Connect with your code</a>
         </> : <>
           <PurchaseSteps step={3} />
           <h1>{failed || p.review ? "Payment needs attention" : "Complete your payment"}</h1>
-          <div className="portal-summary"><span><strong>{p.plan_snapshot?.name ?? "Wi-Fi pass"}</strong><small>Amount due</small></span><b>{balanceText(Number(p.amount_minor))}</b></div>
+          <div className="portal-summary"><span><strong>{p.plan_snapshot?.name ?? "Data bundle"}</strong><small>Amount due</small></span><b>{balanceText(Number(p.amount_minor))}</b></div>
           {failed || p.review ? <>
-            <p>{p.review ? "We’re checking this payment. Please check its status before trying again." : "This payment did not complete. You can choose a pass again."}</p>
+            <p>{p.review ? "We’re checking this payment. Please check its status before trying again." : "This payment did not complete. You can choose a bundle again."}</p>
             <a className="button wide" href={p.review ? `/payments/${ref}` : "/buy"}>{p.review ? "Refresh status" : "Try again"}</a>
           </> : <>
             <p>Choose a payment method on Kora’s secure checkout. Your code appears here once payment is confirmed.</p>
@@ -259,7 +259,7 @@ export function registerPaymentRoutes(app: App) {
           </>}
           <details className="portal-payment-reference"><summary>Payment reference</summary><div className="portal-copy-row"><code>{ref}</code><button type="button" className="portal-copy-button" data-copy="" aria-label="Copy payment reference">Copy</button></div></details>
         </>}
-        {!success && <p className="portal-footnote"><a href="/buy">Back to Wi-Fi passes</a></p>}
+        {!success && <p className="portal-footnote"><a href="/buy">Back to data bundles</a></p>}
       </main>, title);
     }
     const [entry] = u && !guest
@@ -280,7 +280,7 @@ export function registerPaymentRoutes(app: App) {
                 : p.data_request_id ? "Your payment is complete. The coupon belongs to the person who requested it and will be sent to their email." : "Your plan and coupon code are ready."}
             </p>
             <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
-            <a className="button wide" href={guest ? req.cookies.omada_portal ? "/omada/connect" : "/wifi" : p.data_request_id ? `/data-requests/${p.data_request_id}/pay` : p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
+            <a className="button wide" href={guest ? req.cookies.omada_portal ? "/omada/connect" : "/connect" : p.data_request_id ? `/data-requests/${p.data_request_id}/pay` : p.credit ? "/dashboard" : `/orders/${p.order_id}`}>
               {guest ? "Connect this device" : p.data_request_id ? "View request" : p.credit ? "Done" : "View coupons"}
             </a>
             {entry && (
@@ -347,7 +347,7 @@ export function registerPaymentRoutes(app: App) {
         ) : (
           <>
             <section className="payment-amount">
-              <p>{p.wallet_topup_id ? "You're adding" : "Wi-Fi plan purchase"}</p>
+              <p>{p.wallet_topup_id ? "You're adding" : "Data bundle purchase"}</p>
               <strong className="amount">{balanceText(Number(p.credit ?? p.amount_minor))}</strong>
               <Status value={p.status} />
             </section>
@@ -415,7 +415,7 @@ export function registerPaymentRoutes(app: App) {
           </>
         )}
         <a className="text-link" href={guest ? "/buy" : "/dashboard"}>
-          {guest ? "Back to Wi-Fi passes" : "Back to wallet"}
+          {guest ? "Back to data bundles" : "Back to wallet"}
         </a>
       </Shell>,
       title,

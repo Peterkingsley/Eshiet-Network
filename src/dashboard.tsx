@@ -10,7 +10,7 @@ import { page, type App } from "./http.js";
 import { date, Details, Empty, Shell, Status } from "./ui.js";
 import { IncomingRequests } from "./data-requests.js";
 
-const claimPath = local && config.PAYMENT_PROVIDER === "mock" ? "/portal" : "/wifi";
+const claimPath = local && config.PAYMENT_PROVIDER === "mock" ? "/portal" : "/connect";
 
 export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof purchased>> }) {
   return (
@@ -470,7 +470,7 @@ export function dashboardRoutes(app: App) {
           {deviceLimit(p) === 1
             ? "One coupon for one device."
             : "One coupon for two different devices. Enter the same code on each device."}{" "}
-          Connect at an available Eshiet Wi-Fi site. Renew after expiry.
+          Connect within Eshiet Network coverage. Renew after expiry.
         </p>
         <a className="button wide" href={`/buy/confirm?planId=${p.id}`}>
           Choose {p.name}

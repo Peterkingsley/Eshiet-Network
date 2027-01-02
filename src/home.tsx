@@ -4,7 +4,7 @@ import { Brand } from "./brand.js";
 const faqs = [
   [
     "How does Eshiet Network work?",
-    "Choose a plan and sign in. Pay at checkout or use your wallet balance. You receive one coupon code, which you claim on the device you want to connect at an Eshiet Wi-Fi location.",
+    "Choose an Eshiet data bundle. Pay at checkout or use your wallet balance. You receive one coupon code to activate on your device within Eshiet Network coverage.",
   ],
   [
     "How many devices can I connect?",
@@ -12,7 +12,7 @@ const faqs = [
   ],
   [
     "What speed can I expect?",
-    "Speeds can vary with signal strength and how busy the Wi-Fi spot is. Ask support about your location before relying on it for live classes or video calls.",
+    "Speeds can vary with signal strength and how busy the network is. Ask support about your location before relying on it for live classes or video calls.",
   ],
   [
     "How do I fund my wallet?",
@@ -24,7 +24,7 @@ const faqs = [
   ],
   [
     "Can I use my coupon anywhere?",
-    "You need to be at an available Eshiet Wi-Fi location to connect. The coupon gives you access to our Wi-Fi network; it is not a mobile SIM data bundle.",
+    "You can use your bundle within Eshiet Network coverage. Connect to Eshiet Network on your device to activate your coupon. The bundle does not use your mobile SIM.",
   ],
 ];
 
@@ -53,7 +53,7 @@ export function Home({
       <header className="en-header en-container">
         <Brand />
         <nav aria-label="Main">
-          <a href="#plans">Internet plans</a>
+          <a href="#plans">Data bundles</a>
           <a href="#availability">Availability</a>
           <a href="#how-it-works">How to connect</a>
           <a href="#faq">FAQs</a>
@@ -69,7 +69,7 @@ export function Home({
             <Menu size={22} />
           </summary>
           <nav aria-label="Mobile">
-            <a href="#plans">Internet plans</a>
+            <a href="#plans">Data bundles</a>
             <a href="#availability">Availability</a>
             <a href="#how-it-works">How to connect</a>
             <a href="#faq">FAQs</a>
@@ -80,27 +80,27 @@ export function Home({
       </header>
       <section className="en-hero en-container" aria-labelledby="hero-title">
         <div className="en-hero-copy">
-          <p className="en-overline">Eshiet prepaid Wi-Fi</p>
+          <p className="en-overline">Eshiet Unlimited Bundles</p>
           <h1 id="hero-title">
-            Unlimited Wi-Fi.
+            Unlimited data.
             <br />
             One fixed price.
           </h1>
           <p className="en-hero-description">
-            Connect your phone or laptop at an Eshiet hotspot. Choose how long you need,
+            Connect your phone or laptop within Eshiet Network coverage. Choose how long you need,
             {dailyPlan ? ` from ${money(dailyPlan.price)} for 24 hours` : " from a day to a month"}, and
             use unlimited data until your plan ends.
           </p>
           <div className="en-hero-actions">
             <a className="en-button" href="#plans">
-              View internet plans <ChevronRight size={17} aria-hidden />
+              View data bundles <ChevronRight size={17} aria-hidden />
             </a>
             <a className="en-text-link" href="#availability">
               Check availability
             </a>
           </div>
           <p className="en-hero-note">
-            Already have a coupon? <a href="/wifi">Connect with it</a>.
+            Already have a coupon? <a href="/connect">Connect with it</a>.
           </p>
         </div>
         <figure className="en-hero-photo">
@@ -123,8 +123,8 @@ export function Home({
             <MapPin size={23} aria-hidden />
           </span>
           <div>
-            <h2 id="availability-heading">Find an Eshiet Spot</h2>
-            <p>Search for a nearby Wi-Fi location before choosing a plan.</p>
+            <h2 id="availability-heading">Check Eshiet coverage</h2>
+            <p>Check Eshiet Network coverage before choosing a bundle.</p>
           </div>
         </div>
         <div className="en-availability-search">
@@ -153,15 +153,15 @@ export function Home({
               ))}
             </ul>
           ) : area ? (
-            <p>No published hotspot matches “{area}”.</p>
+            <p>No published coverage location matches “{area}”.</p>
           ) : null}
         </div>
       </section>
       <section className="en-plans en-container" id="plans" aria-labelledby="plans-heading">
         <div className="en-section-heading">
           <div>
-            <h2 id="plans-heading">Internet plans</h2>
-            <p>All plans include unlimited data for the duration you choose.</p>
+            <h2 id="plans-heading">Data bundles</h2>
+            <p>Every Eshiet bundle includes unlimited data for the duration you choose.</p>
           </div>
           <span>Prices in Nigerian Naira</span>
         </div>
@@ -186,7 +186,7 @@ export function Home({
               <ul>
                 <li>
                   <Check size={16} aria-hidden />
-                  Fast, unlimited Wi-Fi
+                  Unlimited internet access
                 </li>
                 <li>
                   <Check size={16} aria-hidden />
@@ -216,16 +216,15 @@ export function Home({
           <p className="en-overline">Why Eshiet?</p>
           <h2 id="use-heading">Choose by time, not gigabytes</h2>
           <p>
-            Pay once for the period you need. Every plan includes unlimited data while you are at a
-            supported site.
+            Pay once for the period you need. Every plan includes unlimited data within Eshiet Network coverage.
           </p>
         </div>
         <dl>
           <dt>For a day of classes</dt>
           <dd>Connect one phone or laptop for 24 hours.</dd>
           <dt>For home and everyday use</dt>
-          <dd>Use one weekly or monthly pass across two devices.</dd>
-          <dt>For work at a hotspot</dt>
+          <dd>Use one weekly or monthly bundle across two devices.</dd>
+          <dt>For work within our coverage</dt>
           <dd>Keep your laptop and phone connected on the same plan for up to 30 days.</dd>
         </dl>
       </section>
@@ -239,8 +238,8 @@ export function Home({
         <ol className="en-start-steps">
           <li>
             <Wallet size={24} aria-hidden />
-            <h3>Choose your plan</h3>
-            <p>Check the hotspot directory, choose your duration and sign in to review the price.</p>
+            <h3>Choose your bundle</h3>
+            <p>Check coverage, choose your bundle duration and review the price.</p>
           </li>
           <li>
             <Ticket size={24} aria-hidden />
@@ -254,7 +253,7 @@ export function Home({
             <Wifi size={24} aria-hidden />
             <h3>Claim your coupon</h3>
             <p>
-              At an Eshiet Wi-Fi location, open the claim page on the device you want to connect and
+              Within Eshiet Network coverage, open the claim page on the device you want to connect and
               enter your code. Repeat on your second device if included.
             </p>
           </li>
@@ -289,13 +288,13 @@ export function Home({
           <div>
             <Brand />
             <p>
-              Eshiet Network provides prepaid Wi-Fi at local hotspots. Our aim is to make the cost of
+              Eshiet Network provides prepaid unlimited data within our coverage areas. Our aim is to make the cost of
               getting online predictable.
             </p>
           </div>
           <nav aria-label="Service">
             <h2>Service</h2>
-            <a href="#plans">Internet plans</a>
+            <a href="#plans">Data bundles</a>
             <a href="#availability">Availability</a>
             <a href="#how-it-works">How to connect</a>
           </nav>
@@ -309,7 +308,7 @@ export function Home({
             <h2>Account</h2>
             <a href="/register">Create account</a>
             <a href="/login">Sign in</a>
-            <a href="/wifi">Connect with a coupon</a>
+            <a href="/connect">Connect with a coupon</a>
           </nav>
         </div>
         <div className="en-container en-footer-bottom">
