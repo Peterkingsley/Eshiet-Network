@@ -5,7 +5,6 @@ import { check, config, local, matches, sign, sql } from "./core.js";
 import { portalPage, type App } from "./http.js";
 import { Brand } from "./brand.js";
 import { omadaTimestampMillis } from "./omada-time.js";
-import { current, verified } from "./access.js";
 import { promoActive, promoEnd, promoMbps } from "./new-year-promo.js";
 
 const controller = "https://euw1-api-omada-essential-controller.tplinkcloud.com";
@@ -167,21 +166,18 @@ export function omadaRoutes(app: App) {
       }
     }
     const promotion = promoActive();
-    const user = promotion ? await current(req) : null;
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <h1>Connect to Eshiet Network.</h1>
       {promotion && <section className="card new-year-promo">
         <p className="eyebrow">NEW YEAR PROMO · ₦0</p>
         <h2>Happy New Year! Enjoy free internet.</h2>
-        <p>Connect one device for free through January 5. No purchase required.</p>
-        {user?.email_verified_at ? <form action="/omada/free-claim" method="post" className="form">
-          <input type="hidden" name="csrf" value={req.cookies.eshiet_csrf ?? ""} />
+        <p>Enjoy free internet on this device through January 5. No purchase required.</p>
+        <form action="/omada/free-claim" method="post" className="form">
+          <input type="hidden" name="csrf" value={sign(`omada-free-claim:${seal(context)}`)} />
           <button className="button wide" type="submit">Claim free access</button>
-        </form> : <>
-          <a className="button wide" href="/login?next=omada">Claim free access</a>
-          <small>Sign in or create an account to activate your free access.</small>
-        </>}
+        </form>
+        <small>No account or sign-in required.</small>
       </section>}
       <p>Choose an unlimited data bundle or use a code you already have.</p>
       <a className="button wide portal-main-action" href="/buy">Buy an Eshiet Unlimited Bundle</a>
@@ -197,8 +193,9 @@ export function omadaRoutes(app: App) {
   });
   app.post("/omada/free-claim", async (req, res) => {
     check(promoActive(), "The New Year promotion has ended or is not yet available.", 409);
-    const user = await verified(req);
     const context = unseal(req.cookies.omada_portal);
+    const { csrf } = z.object({ csrf: z.string().max(128) }).parse(req.body ?? {});
+    check(matches(sign(`omada-free-claim:${seal(context)}`), csrf), "Reconnect to Eshiet Network and try again.", 403);
     const gateway = await associatedGateway(context);
     check(config.OMADA_OPERATOR_NAME && config.OMADA_OPERATOR_PASSWORD, "Network activation is being configured.", 503);
     const identity = sign(`omada-device:${normalizeMac(context.clientMac)}`, config.GATEWAY_KEY);
@@ -214,20 +211,17 @@ export function omadaRoutes(app: App) {
         order by v.expires_at desc limit 1`;
       if (paid) return { paid: paid.id };
       check(promoActive(), "The New Year promotion has ended.", 409);
-      await tx`insert into new_year_promo_claims(user_id,device_id,gateway_id,expires_at)
-        values(${user.id},${device.id},${gateway.id},${new Date(promoEnd)}) on conflict do nothing`;
-      const [claim] = await tx<{ device_id: string }[]>`
-        select device_id from new_year_promo_claims where user_id=${user.id}`;
-      check(claim?.device_id === device.id, "Free access has already been claimed on this account or device.", 409);
-      return { paid: null };
+      await tx`insert into new_year_promo_claims(device_id,gateway_id,expires_at)
+        values(${device.id},${gateway.id},${new Date(promoEnd)}) on conflict(device_id) do nothing`;
+      return { paid: null, deviceId: device.id };
     });
     let connected = false;
     try {
       check(promoActive(), "The New Year promotion has ended.", 409);
-      if (entitlement.paid) await authorize(context, entitlement.paid);
+      if (entitlement.paid !== null) await authorize(context, entitlement.paid);
       else {
         await authorizeDevice(context, promoEnd, promoMbps);
-        await sql`update new_year_promo_claims set authorized_at=now(),gateway_id=${gateway.id} where user_id=${user.id}`;
+        await sql`update new_year_promo_claims set authorized_at=now(),gateway_id=${gateway.id} where device_id=${entitlement.deviceId}`;
       }
       connected = true;
     } catch (error) {
