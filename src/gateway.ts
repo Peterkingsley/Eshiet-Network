@@ -32,7 +32,7 @@ export function fairShare(cap: number, demand: number[]) {
 export class MockGateway implements NetworkGateway {
   async issueSession(gateway: string, session: string, user: string, cookie?: string) {
     const [row] =
-      await sql`select site_id from gateways g join sites s on s.id=g.site_id where g.id=${gateway} and s.active and mode<>'offline'`;
+      await sql`select site_id from gateways g join sites s on s.id=g.site_id where g.id=${gateway} and g.omada_ap_mac is null and s.active and mode<>'offline'`;
     check(row, "No gateway connection. Try another demo site.", 409);
     const device = open(cookie ?? "") || token();
     const client: Client = {

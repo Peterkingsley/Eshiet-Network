@@ -119,12 +119,26 @@ async function authorizeDevice(context: PortalContext, expiresAt: number, mbps?:
 export function omadaRoutes(app: App) {
   const attempts = new Map<string, { count: number; expires: number }>();
   app.get("/wifi", async (req, res) => {
-    if (req.cookies.omada_portal) return res.redirect("/omada/connect", 303);
+    if (req.cookies.omada_portal) {
+      try {
+        unseal(req.cookies.omada_portal);
+        return res.redirect("/omada/connect", 303);
+      } catch {
+        res.clearCookie("omada_portal", { path: "/" });
+      }
+    }
     return portalPage(res, <main className="panel auth-panel">
       <Brand />
       <p className="eyebrow">CONNECT TO ESHIET WI-FI</p>
       <h1>Have a Wi-Fi code?</h1>
-      <p>Join Eshiet Network Wi-Fi on the device you want to connect. The connection page will open so you can enter your code. You don’t need to sign in.</p>
+      <p>Copy your coupon from your account, then connect to <strong>Eshiet Network</strong> Wi-Fi on the device you want to use.</p>
+      <ol>
+        <li>Open your device’s Wi-Fi settings and join Eshiet Network.</li>
+        <li>If the connection page does not open, tap the Wi-Fi sign-in notification or disconnect and reconnect to the hotspot.</li>
+        <li>Enter your coupon code on the connection page and tap Connect this device.</li>
+      </ol>
+      <p>You don’t need to sign in or buy another pass. If you already claimed the code on this device, use the same code to reconnect.</p>
+      <a className="button wide" href="/dashboard">My account and coupons</a>
       <p>Need a code? <a href="/buy">Choose a Wi-Fi pass</a>. You can buy it for yourself or share it with someone else.</p>
     </main>, "Connect to Wi-Fi");
   });
@@ -144,7 +158,12 @@ export function omadaRoutes(app: App) {
         httpOnly: true, secure: !local, sameSite: "lax", path: "/", maxAge: 7200,
       });
     } else {
-      context = unseal(req.cookies.omada_portal);
+      try {
+        context = unseal(req.cookies.omada_portal);
+      } catch {
+        res.clearCookie("omada_portal", { path: "/" });
+        return res.redirect("/wifi", 303);
+      }
     }
     const promotion = promoActive();
     const user = promotion ? await current(req) : null;

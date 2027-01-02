@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { check, local, sql, hash } from "./core.js";
+import { check, config, local, sql, hash } from "./core.js";
 import { verified, current } from "./access.js";
 import { reserve } from "./coupons.js";
 import { gateway } from "./gateway.js";
@@ -37,6 +37,8 @@ async function context(req: FastifyRequest) {
   return gateway.verifyPortalSession(req.cookies.portal ?? "", req.cookies.eshiet_session ?? "", u.id);
 }
 export function portalRoutes(app: App) {
+  // A simulated device must never consume a paid coupon on the live service.
+  const simulatorEnabled = local && config.PAYMENT_PROVIDER === "mock";
   const attempts = new Map<string, { count: number; expires: number }>();
   function limit(key: string, max: number) {
     const now = Date.now();
@@ -47,6 +49,7 @@ export function portalRoutes(app: App) {
   }
   app.get("/portal", async (req, res) => {
     if (req.cookies.omada_portal) return res.redirect("/omada/connect", 303);
+    if (!simulatorEnabled) return res.redirect("/wifi", 303);
     const u = await current(req);
     const sites =
       await sql`select g.id,g.name,g.mode from gateways g join sites s on s.id=g.site_id where s.active and g.omada_ap_mac is null order by name`;
@@ -108,6 +111,7 @@ export function portalRoutes(app: App) {
     );
   });
   app.post("/portal/connect", async (req, res) => {
+    if (!simulatorEnabled) return res.redirect("/wifi", 303);
     const u = await verified(req);
     const data = z.object({ gateway: z.uuid() }).parse(req.body);
     const issued = await gateway.issueSession(
@@ -121,6 +125,7 @@ export function portalRoutes(app: App) {
     return res.redirect("/portal", 303);
   });
   app.post("/portal/preview", async (req, res) => {
+    if (!simulatorEnabled) return res.redirect("/wifi", 303);
     const c = await context(req);
     const { code } = z.object({ code: z.string().trim().min(1).max(64) }).parse(req.body);
     const [site] =
@@ -150,6 +155,7 @@ export function portalRoutes(app: App) {
     );
   });
   app.post("/portal/redeem", async (req, res) => {
+    if (!simulatorEnabled) return res.redirect("/wifi", 303);
     const c = await context(req);
     const { code } = z.object({ code: z.string().trim().min(1).max(64) }).parse(req.body);
     limit(`ip:${req.ip}`, 60);
@@ -162,6 +168,7 @@ export function portalRoutes(app: App) {
     return result(res, status);
   });
   app.post("/portal/reconnect", async (req, res) => {
+    if (!simulatorEnabled) return res.redirect("/wifi", 303);
     const status = await gateway.getSessionStatus(await context(req));
     return result(res, status);
   });

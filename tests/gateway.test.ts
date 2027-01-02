@@ -16,7 +16,9 @@ test("signed gateway binds login, rejects forged context and simulates outages, 
   const [site, second] = await sql`select * from sites order by name`;
   const [g] =
     await sql`insert into gateways(site_id,name,mode) values(${site.id},${randomUUID()},'timeout') returning id`;
-  const [other] = await sql`select * from gateways where site_id=${second.id} and mode='online'`;
+  const [other] = await sql`select * from gateways where site_id=${second.id} and mode='online' and omada_ap_mac is null`;
+  const [real] = await sql`select id from gateways where omada_ap_mac is not null limit 1`;
+  await assert.rejects(gateway.issueSession(real.id, session, a.u.id), /demo site/);
   const proof = await gateway.issueSession(g.id, session, a.u.id);
   const verify = (s: string, d = proof.context) => gateway.verifyPortalSession(d, s, a.u.id);
   await assert.rejects(verify("another-session"));
@@ -51,7 +53,7 @@ for (const name of ["Daily", "Weekly", "Monthly"]) {
     const buyer = await account(),
       recipient = await account(),
       session = randomUUID();
-    const [g] = await sql`select id from gateways where mode='online' limit 1`;
+    const [g] = await sql`select id from gateways where mode='online' and omada_ap_mac is null limit 1`;
     await reconcile(await intent(buyer, name));
     const codes = await purchased(buyer.u.id);
     const client = async (user: string) => {

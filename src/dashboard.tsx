@@ -3,19 +3,21 @@ import { z } from "zod";
 import { current, member } from "./access.js";
 import { walletFor } from "./billing.js";
 import { subscriptions, purchased, devices } from "./coupons.js";
-import { check, money, plans, sql, deviceLimit } from "./core.js";
+import { check, config, local, money, plans, sql, deviceLimit } from "./core.js";
 import { ledger } from "./payments.js";
 import { balanceText, duration, MobileWallet, TransactionRows } from "./product-ui.js";
 import { page, type App } from "./http.js";
 import { date, Details, Empty, Shell, Status } from "./ui.js";
 import { IncomingRequests } from "./data-requests.js";
 
+const claimPath = local && config.PAYMENT_PROVIDER === "mock" ? "/portal" : "/wifi";
+
 export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof purchased>> }) {
   return (
     <section id="coupons">
       <header className="section-heading">
         <h2>My coupons</h2>
-        <a href="/portal">Claim coupon →</a>
+        <a href={claimPath}>Claim coupon →</a>
       </header>
       {!coupons.length && (
         <Empty title="Your connection starts here" href="/buy" action="Choose a plan">
@@ -46,11 +48,11 @@ export function CouponList({ coupons }: { coupons: Awaited<ReturnType<typeof pur
               <p>•••• {c.suffix}</p>
             )}
             {["unclaimed", "partial"].includes(c.state) ? (
-              <a className="button" href="/portal">
+              <a className="button" href={claimPath}>
                 {c.devices_used ? "Claim on another device" : "Claim on this device"}
               </a>
             ) : (
-              <a href={c.state === "pending" ? "/portal" : "/devices"}>
+              <a href={c.state === "pending" ? claimPath : "/devices"}>
                 {c.state === "pending" ? "Retry activation" : "View devices"} →
               </a>
             )}
@@ -328,7 +330,7 @@ export function dashboardRoutes(app: App) {
             ))}
           </div>
         ) : (
-          <Empty title="No devices connected" href="/portal" action="Claim a coupon">
+          <Empty title="No devices connected" href={claimPath} action="Claim a coupon">
             Claim your coupon on the device you want to connect.
           </Empty>
         )}
@@ -361,7 +363,7 @@ export function dashboardRoutes(app: App) {
             ["Status", d.state],
           ]}
         />
-        <a className="button wide" href="/portal">
+        <a className="button wide" href={claimPath}>
           Reconnect this device
         </a>
         <a className="text-link" href="/support">

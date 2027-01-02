@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { current, member, staff, audit } from "./access.js";
-import { sql, check } from "./core.js";
+import { config, local, sql, check } from "./core.js";
 import { page, type App } from "./http.js";
 import { Details, Empty, Fields, Shell, date } from "./ui.js";
 import { support } from "./operations.js";
@@ -61,7 +61,7 @@ export function supportRoutes(app: App) {
             ],
             [
               "How do I claim a coupon?",
-              "Open Claim coupon on the device you want to connect, select an available Wi-Fi site, then enter your code. Each claimed coupon is permanently bound to that device.",
+              local && config.PAYMENT_PROVIDER === "mock" ? "Open Claim coupon on the device you want to connect, select an available Wi-Fi site, then enter your code." : "Join Eshiet Network Wi-Fi on the device you want to connect, open the Wi-Fi sign-in page and enter your coupon. Use the same code to reconnect that device.",
             ],
             [
               "My activation is pending. What next?",
@@ -73,7 +73,7 @@ export function supportRoutes(app: App) {
             ],
             [
               "Is this a live internet service?",
-              "This application currently uses a simulated gateway and test payment environment. No real internet access is provisioned by the simulator.",
+              local && config.PAYMENT_PROVIDER === "mock" ? "The local simulator does not provide internet access." : "Internet access is provided through the Eshiet Network hotspot. Join its Wi-Fi and use the connection page to activate a valid pass.",
             ],
           ].map(([q, a]) => (
             <details key={q}>
